@@ -67,10 +67,11 @@ export function createApp({ key, provider, limit = 20 } = {}) {
   addLanguageRoutes(app, call);
   app.post("/api/list", async (req, res) => {
     const text = question.parse(req.body?.text);
-    const output = await call("v1/chat/completions", {
+    const output = await call("v2/chat/completions", {
       model: "sarvam-105b",
-      reasoning_effort: "none",
-      temperature: 0,
+      max_tokens: 512,
+      response_format: { type: "json_object" },
+      temperature: 0.1,
       messages: [
         {
           role: "system",

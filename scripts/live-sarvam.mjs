@@ -9,6 +9,7 @@ if (!key) {
   console.error("SARVAM_API_KEY is unavailable. No calls made.");
   process.exit(1);
 }
+const focused = process.argv.includes("--text-only");
 let status = 0,
   stop = false,
   passed = 0;
@@ -26,6 +27,7 @@ const server = createApp({ provider }).listen(0, "127.0.0.1");
 await once(server, "listening");
 async function check(name, path, body, valid) {
   status = 0;
+  if (focused && !["Hindi transliteration", "Sarvam 105B"].includes(name)) return;
   if (stop || !body) {
     console.log("SKIP | " + name);
     return;
@@ -113,6 +115,7 @@ try {
   );
 } finally {
   server.close();
-  console.log("Live checks passed: " + passed + "/6");
-  if (passed !== 6) process.exitCode = 1;
+  const total = focused ? 2 : 6;
+  console.log("Live checks passed: " + passed + "/" + total);
+  if (passed !== total) process.exitCode = 1;
 }

@@ -1,6 +1,14 @@
 name: Sarvam live checks
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Test scope
+        type: choice
+        default: Text only
+        options:
+          - Text only
+          - All six
 permissions:
   contents: read
 concurrency:
@@ -23,4 +31,4 @@ jobs:
       - name: Verify six Sarvam integrations
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-        run: node scripts/live-sarvam.mjs
+        run: node scripts/live-sarvam.mjs ${{ inputs.scope == 'Text only' && '--text-only' || '' }}

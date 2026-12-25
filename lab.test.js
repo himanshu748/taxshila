@@ -17,6 +17,8 @@ test("mock Sarvam integration and invalid output rejection", async () => {
         return Response.json({ audios: ["test"] });
       }
       assert.equal(JSON.parse(opt.body).model, "sarvam-105b");
+      assert.ok(u.endsWith("/v2/chat/completions"));
+      assert.equal(JSON.parse(opt.body).response_format.type, "json_object");
       return Response.json({
         choices: [{ message: { content: JSON.stringify(data) } }],
       });
@@ -114,7 +116,7 @@ test("language tools use lesson copy and allowlisted targets", () =>
         }
         if (path === "transliterate") {
           assert.equal(v.source_language_code, "hi-IN");
-          return { transliterated_text: "kar" };
+          return { transliterated_text: "kar।" };
         }
         throw Error();
       },
@@ -132,7 +134,7 @@ test("language tools use lesson copy and allowlisted targets", () =>
       assert.equal(
         (await (await post("explain", { kind: "gst", target: "roman" })).json())
           .text,
-        "kar",
+        "kar.",
       );
       assert.equal(
         (await post("explain", { kind: "gst", target: "unsupported" })).status,

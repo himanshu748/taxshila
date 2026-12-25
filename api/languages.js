@@ -55,6 +55,7 @@ export function addLanguageRoutes(app, call) {
     const text = roman ? result.transliterated_text : result.translated_text;
     if (typeof text !== "string" || !text.trim())
       throw new ServiceError("unsupported", 422);
-    res.json({ text });
+    // Hindi sentence punctuation can remain after script conversion.
+    res.json({ text: roman ? text.replace(/[।॥]/gu, ".") : text });
   });
 }
