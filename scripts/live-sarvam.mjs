@@ -44,6 +44,10 @@ async function check(name, path, body, valid) {
       },
     );
     const data = await r.json();
+    if (name === "Hindi transliteration" && r.ok) {
+      console.log("Latin letters: "+(data.text.match(/[a-z]/gi)||[]).length+", remaining Devanagari: "+(data.text.match(/[\u0900-\u097f]/gu)||[]).length);
+    }
+    if (["unreadable","unsupported"].includes(data.error)) console.log("Validation: "+data.error);
     if (!r.ok || !valid(data)) {
       console.log(
         "FAIL | " +

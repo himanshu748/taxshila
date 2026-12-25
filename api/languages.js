@@ -42,7 +42,7 @@ export function addLanguageRoutes(app, call) {
     ).why;
     const result = roman
       ? await call("transliterate", {
-          input,
+          input: input.replace(/[।॥]/gu, ". ").replace(/\s+/g," ").trim(),
           source_language_code: "hi-IN",
           target_language_code: "en-IN",
         })
