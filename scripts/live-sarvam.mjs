@@ -1,7 +1,7 @@
 // Exercise the real HTTP contracts without exposing credentials or provider output.
 import { once } from "node:events";
-import { createApp } from "../api/app.js";
-import { sarvam } from "../api/provider.js";
+import { createApp } from "../backend/app.js";
+import { sarvam } from "../backend/provider.js";
 import { compute, presets } from "../math.js";
 
 const key = process.env.SARVAM_API_KEY?.trim();

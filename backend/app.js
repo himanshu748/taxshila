@@ -6,9 +6,20 @@ import { z } from "zod";
 import { compute } from "../math.js";
 import { exercise, question, language } from "./contracts.js";
 import { sarvam, ServiceError } from "./provider.js";
-export function createApp({ key, provider, limit = 20 } = {}) {
+export function createApp({
+  key,
+  provider,
+  limit = 20,
+  quota,
+  hosted = false,
+} = {}) {
   const app = express();
-  const call = provider || sarvam(key);
+  const invoke = provider || sarvam(key, hosted ? { maxParallel: 2 } : {});
+  const call = async (...args) => {
+    if (quota) await quota.reserve();
+    return invoke(...args);
+  };
+  if (hosted) app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     res.set({
@@ -20,15 +31,17 @@ export function createApp({ key, provider, limit = 20 } = {}) {
     });
     next();
   });
-  app.use(express.static("dist"));
+  if (!hosted) app.use(express.static("dist"));
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (req.get("sec-fetch-site") === "cross-site")
       return res.status(403).json({ error: "origin" });
     next();
   });
-  app.get("/api/status", (req, res) =>
-    res.json({ live: Boolean(key || provider) }),
+  app.get("/api/status", async (req, res) =>
+    res.json({
+      live: Boolean(key || provider) && (!quota || (await quota.available())),
+    }),
   );
   app.use(
     "/api",

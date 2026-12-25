@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { createApp } from "./api/app.js";
+import { createApp } from "./backend/app.js";
 if (existsSync(".env")) process.loadEnvFile();
 export const server = createApp({ key: process.env.SARVAM_API_KEY }).listen(
   process.env.PORT || 4173,

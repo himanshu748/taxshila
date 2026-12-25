@@ -15,7 +15,7 @@ Use Node 24 and npm. Run `npm ci`, `npm test`, `npm run build`, then `npm start`
 4. Answer a question, switch languages and check the source links.
 
 ## Optional Sarvam mode
-Put SARVAM_API_KEY in a private local .env file and restart the server. Use only fictional questions. Live requests can consume credits. Saaras v4 transcribes a recording of up to 20 seconds. Review it before sending. Sarvam 105B extracts the exercise type and numbers. A restricted OpenUI program renders one of three worksheets. math.js calculates results locally. Bulbul v3 reads a summary on request. The app sends recorded speech, submitted prompts and spoken summary text to Sarvam, and keeps no database. Check extracted values before use. No real accounts, PAN or uploads of documents are needed. Live calls have not been verified. Tests simulate the provider. For public hosting, protect the API with user access controls and quotas first. Microphone use requires HTTPS or localhost.
+Put SARVAM_API_KEY in a private local .env file and restart the server. Use only fictional questions. Live requests can consume credits. Saaras v4 transcribes a recording of up to 20 seconds. Review it before sending. Sarvam 105B extracts the exercise type and numbers. A restricted OpenUI program renders one of three worksheets. math.js calculates results locally. Bulbul v3 reads a summary on request. The app sends recorded speech, submitted prompts and spoken summary text to Sarvam, and keeps no database. Check extracted values before use. No real accounts, PAN or uploads of documents are needed. Local tests simulate the provider. The optional GitHub workflow checks the real services separately. Microphone use requires HTTPS or localhost.
 
 ## References
 - [Income Tax Department, ITR-2 FAQ, questions 3–7](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/itr-2/itr-2-faqs)
@@ -25,8 +25,8 @@ Put SARVAM_API_KEY in a private local .env file and restart the server. Use only
 
 - Detect language optionally calls Sarvam text-lid to preselect a reading language. The learner can override it.
 - The lesson reader sends fixed educational text to Sarvam Translate for ten Indian languages. Romanized Hindi uses the transliteration endpoint. Translated text is machine generated. Check against the original before relying on it.
-- The core UI is available in English and Hindi. Additional languages cover the optional explanation only. Keep API mode local. The public static build contains no server, credentials or paid calls.
-- A process allows 120 provider requests per restart, four in parallel and 20 API requests per minute per client. Each provider request times out after 20 seconds. These controls are for a local demonstration, not distributed quotas. Only quiz completion flags persist locally. Text validation catches some identifier patterns but cannot reliably remove personal information.
+- The core UI is available in English and Hindi. Additional languages cover the optional explanation only. The standalone offline build skips the API.
+- By default a local process allows 120 provider requests per restart, four in parallel and 20 API requests per minute per client. Each provider request times out after 20 seconds. These controls are for a local demonstration, not distributed quotas. Only quiz completion flags persist locally. Text validation catches some identifier patterns but cannot reliably remove personal information.
 
 ## Code map
 
@@ -35,8 +35,14 @@ Put SARVAM_API_KEY in a private local .env file and restart the server. Use only
 | ui/Landing.jsx | Campus artwork, navigation and reduced motion support |
 | main.jsx and ui/lesson.js | OpenUI component selection, practice and quiz feedback |
 | math.js | Shared arithmetic for the worksheets and voice summaries |
-| api/app.js and api/contracts.js | Request schemas, speech and exercise routes |
-| api/languages.js and api/provider.js | Language tools and bounded Sarvam client |
+| backend/app.js and backend/contracts.js | Request schemas, speech and exercise routes |
+| backend/languages.js and backend/provider.js | Language tools and bounded Sarvam client |
 | lab.test.js | Offline regression tests and simulated provider responses |
 
 The illustration is an AI-generated interpretation of Takshashila. This independent educational project has no affiliation with similarly named tax firms. The design uses Fraunces and DM Sans under the SIL Open Font License.
+
+## Hosted demo
+
+Deploy the Vite build and api/[action].js together. Connect a private Vercel Blob store and set SARVAM_API_KEY as a sensitive production variable using a free-credit account with billing disabled. Redeploy after changing settings. Without both variables, the demo stays in practice mode.
+
+The production function reserves one of 24 slots before every Sarvam request. Each slot is a create-only marker in the same store across instances and redeploys. Keep the markers intact. Failed attempts count and storage errors block calls. The markers contain no learner data. This limits request count, not monetary cost. Local runs and the manual GitHub workflow are outside this allowance. A separate per-instance limiter allows six API requests per client per minute and two concurrent provider calls. Practice and quizzes work without credits.

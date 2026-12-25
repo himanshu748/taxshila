@@ -83,8 +83,8 @@ test("tax bands and rebate", () => {
     assert.equal(r.delta, 0);
   }
 });
-import { createApp } from "./api/app.js";
-import { sarvam } from "./api/provider.js";
+import { createApp } from "./backend/app.js";
+import { sarvam } from "./backend/provider.js";
 async function api(opts, run) {
   const server = createApp(opts).listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
@@ -190,7 +190,7 @@ test("rate limits before provider", () =>
       assert.equal((await post("language", { text: "again" })).status, 429);
     },
   ));
-import { finishRoman } from "./api/roman.js";
+import { finishRoman } from "./backend/roman.js";
 test("only repair untranslated fragments of known lessons", () => {
   assert.equal(
     finishRoman("bhugtan के samay २६AS देखें।"),
