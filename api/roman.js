@@ -1,3 +1,4 @@
+import Sanscript from "@indic-transliteration/sanscript";
 // Sarvam can leave isolated words in their original script. Only fill
 // gaps from our three fixed lessons; never pretend a failed call worked.
 const readings = new Map();
@@ -14,10 +15,17 @@ export function finishRoman(text) {
   const cleaned = text
     .replace(/[।॥]/gu, ".")
     .replace(/[०-९]/gu, (c) => String(c.charCodeAt(0) - 0x966));
-  if (!/[a-z]{4}/i.test(cleaned)) return null;
+  const residual = cleaned.match(/[\u0900-\u097f]/gu)?.length ?? 0;
+  if (
+    !/[a-z]{4}/i.test(cleaned) ||
+    residual > 12 ||
+    residual > cleaned.length * 0.3
+  )
+    return null;
   const output = cleaned.replace(
     /[\u0900-\u097f]+/gu,
-    (word) => readings.get(word.normalize()) ?? word,
+    (word) =>
+      readings.get(word.normalize()) ?? Sanscript.t(word, "devanagari", "iso"),
   );
   return /[\u0900-\u097f]/u.test(output) ? null : output;
 }

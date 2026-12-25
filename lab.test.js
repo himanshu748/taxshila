@@ -196,6 +196,10 @@ test("only repair untranslated fragments of known lessons", () => {
     finishRoman("bhugtan के samay २६AS देखें।"),
     "bhugtan ke samay 26AS dekhen.",
   );
+  assert.equal(
+    finishRoman("tax form एएस par dekhen"),
+    "tax form ēēsa par dekhen",
+  );
   assert.equal(finishRoman("TDS के समय"), null);
   assert.equal(finishRoman("bhugtan अज्ञात"), null);
 });
