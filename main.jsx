@@ -1,0 +1,684 @@
+import { Landing, Seal } from "./ui/Landing.jsx";
+import { Translate } from "./ui/Translate.jsx";
+import { motion, MotionConfig } from "framer-motion";
+import React, {
+  useState,
+  useRef,
+  useContext,
+  createContext,
+  useEffect,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Renderer,
+  defineComponent,
+  createLibrary,
+} from "@openuidev/react-lang";
+import { z } from "zod/v4";
+import {
+  AudioLines,
+  Mic,
+  ArrowRight,
+  BookOpen,
+  ReceiptText,
+  CalendarDays,
+  RotateCcw,
+  Volume2,
+  Square,
+  Check,
+  ChartNoAxesCombined,
+} from "lucide-react";
+import { compute, presets, examples } from "./math.js";
+import "./style.css";
+import { Art } from "./ui/Art.jsx";
+import { lesson, fmt } from "./ui/lesson.js";
+import {
+  Languages,
+  ArrowUpRight,
+  Lightbulb,
+  CircleCheck,
+  GraduationCap,
+  Wallet,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+
+const Lab = createContext(null);
+const kinds = ["tds", "gst", "slabs"];
+const hindi = [
+  "इंटर्नशिप के ₹20,000 में से ₹18,000 मिले। स्टेटमेंट में ₹2,000 TDS है। क्या यही मेरा अंतिम टैक्स है?",
+  "₹1,180 में 18% GST शामिल है। असली कीमत कितनी थी?",
+  "मेरी कर योग्य आय ₹9 लाख है। क्या पूरी आय पर 10% टैक्स लगेगा?",
+];
+function Worksheet({ kind }) {
+  const { x, update, t, answer, pick, next, live, listen, busy } =
+    useContext(Lab);
+  const { a, b, c, d } = x;
+  const { result, delta, credit, bands } = compute(x);
+  const income =
+    "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/itr-2/itr-2-faqs";
+  const data = lesson(x, t);
+  const { reset, done, preferred } = useContext(Lab);
+  const lines =
+    kind === "tds"
+      ? [
+          [t("Deposited", "बैंक में"), b],
+          [t("Verified TDS", "सत्यापित TDS"), c],
+          [t("Unexplained", "बाकी"), Math.max(0, delta)],
+        ]
+      : kind === "gst"
+        ? [
+            [t("Base price", "मूल कीमत"), delta],
+            [t("GST", "जीएसटी"), result],
+          ]
+        : bands.map((v, i) => [i * 5 + "%", v]);
+  return (
+    <>
+      <div className="workspace">
+        <section className="paper">
+          <div className="row">
+            <h2>
+              <SlidersHorizontal />
+              {t("Try the numbers", "रकम बदलें")}
+            </h2>
+            <button className="link" onClick={reset} disabled={busy}>
+              <RotateCcw />
+              {t("Reset", "फिर से")}
+            </button>
+          </div>
+          <p className="hint">
+            {t(
+              "Edit a figure to see the breakdown change.",
+              "रकम बदलें और उसका असर देखें।",
+            )}
+          </p>
+          <div className="fields">
+            {data.fields.map((label, i) => {
+              const k = "abcd"[i],
+                rate = kind === "gst" && i === 1;
+              return (
+                <label key={k}>
+                  {label}
+                  <div className="box">
+                    {rate ? "%" : "₹"}
+                    <input
+                      aria-label={label}
+                      type="number"
+                      min="0"
+                      step=".01"
+                      max={rate ? 100 : 1200000}
+                      disabled={busy}
+                      value={x[k]}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) =>
+                        update({
+                          ...x,
+                          [k]: Math.min(
+                            rate ? 100 : 1200000,
+                            Math.max(
+                              0,
+                              Number(Number(e.target.value).toFixed(2)),
+                            ),
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+          {kind === "slabs" && (
+            <input
+              aria-label={t("Income slider", "आय")}
+              type="range"
+              min="0"
+              max="1200000"
+              step="10000"
+              value={a}
+              disabled={busy}
+              onChange={(e) => update({ ...x, a: +e.target.value })}
+            />
+          )}
+          <div className="tip">
+            <Lightbulb />
+            <span>
+              {kind === "tds"
+                ? t(
+                    "Try changing verified TDS to ₹1,500. Can you explain the remaining ₹500 on the original payment?",
+                    "मूल उदाहरण में TDS ₹1,500 करें। बाकी ₹500 कहाँ गए?",
+                  )
+                : kind === "gst"
+                  ? t(
+                      "GST is already included. Adding it again counts the same tax twice.",
+                      "GST पहले से शामिल है। इसे दोबारा मत जोड़ें।",
+                    )
+                  : t(
+                      "Move from ₹8 lakh to ₹9 lakh. Watch which slice changes.",
+                      "आय ₹8 लाख से ₹9 लाख करें। कौन सा हिस्सा बदला?",
+                    )}
+            </span>
+          </div>
+        </section>
+        <motion.section
+          initial={{ rotate: -2, opacity: 0 }}
+          whileInView={{ rotate: 0, opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="receipt"
+          aria-live="polite"
+        >
+          <div className="row">
+            <h2>{t("Your breakdown", "आपका हिसाब")}</h2>
+            {live ? (
+              <button className="link" disabled={busy} onClick={listen}>
+                <Volume2 />
+                {t("Listen", "सुनें")}
+              </button>
+            ) : (
+              <small>{t("Practice", "अभ्यास")}</small>
+            )}
+          </div>
+          <div className="row amount">
+            <strong>{fmt(result)}</strong>
+            <span>
+              {data.title}
+              <br />
+              <small>{data.line}</small>
+            </span>
+          </div>
+          <div className="stack">
+            {lines.map(([name, v], i) => (
+              <div key={i} className={"color" + i} style={{ flexGrow: v }} />
+            ))}
+          </div>
+          <div className="legend">
+            {lines.map(([name, v], i) => (
+              <span key={i}>
+                <i className={"color" + i} />
+                {name} <b>{fmt(v)}</b>
+              </span>
+            ))}
+          </div>
+          {bands &&
+            bands.map((v, i) => (
+              <div key={i} className="row band">
+                {fmt(v)} × {i * 5}% <b>{fmt(v * i * 0.05)}</b>
+              </div>
+            ))}
+          <div className="row subtotal">
+            {kind === "tds" && delta < 0
+              ? t("Deposit + TDS above gross", "कुल से अधिक")
+              : data.note}
+            <b>{fmt(Math.abs(data.value))}</b>
+          </div>
+          {kind === "tds" && (
+            <>
+              <div className="row credit">
+                {credit > 0
+                  ? t("Possible excess credit", "संभावित अतिरिक्त क्रेडिट")
+                  : t("Tax still due in example", "उदाहरण में बकाया कर")}
+                <b>{fmt(Math.abs(credit))}</b>
+              </div>
+              <small>
+                {t(
+                  "Verified TDS less assumed annual tax",
+                  "TDS में से सालाना कर घटाएँ",
+                )}{" "}
+                · {fmt(c)} − {fmt(d)} = {fmt(credit)}
+              </small>
+            </>
+          )}
+        </motion.section>
+      </div>
+      <div className="study" id="how">
+        <section className="explain">
+          <h2>
+            <BookOpen />
+            {t("How it works", "यह कैसे काम करता है")}
+          </h2>
+          <p>{data.why}</p>
+          <a
+            href={
+              kind === "gst"
+                ? "https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf#page=34"
+                : income
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            {kind === "gst"
+              ? "CBIC · CGST Rule 35"
+              : "Income Tax Department · AY 2026–27"}{" "}
+            <ArrowUpRight />
+          </a>
+          {live && (
+            <Translate
+              key={kind + preferred}
+              preferred={preferred}
+              kind={kind}
+              t={t}
+              request={request}
+            />
+          )}
+        </section>
+        <section className="quiz">
+          <small>{t("QUICK CHECK", "खुद जाँचें")}</small>
+          <h3>{data.q}</h3>
+          {data.options.map((v, i) => (
+            <button
+              key={i}
+              disabled={busy}
+              className={
+                answer === i ? (i === data.correct ? "right" : "wrong") : ""
+              }
+              onClick={() => {
+                pick(i);
+                if (i === data.correct) done();
+              }}
+            >
+              {v}
+            </button>
+          ))}
+          {answer !== null &&
+            (answer === data.correct ? (
+              <div className="row good">
+                <Check />
+                {t("Correct", "सही")}
+                <button disabled={busy} onClick={next}>
+                  {t("Next case", "अगला सवाल")}
+                  <ArrowRight />
+                </button>
+              </div>
+            ) : (
+              <p>
+                {t(
+                  "Try again. Read the explanation for a clue.",
+                  "समझने के लिए विवरण पढ़ें और फिर कोशिश करें।",
+                )}
+              </p>
+            ))}
+        </section>
+      </div>
+    </>
+  );
+}
+const components = ["TdsLedger", "GstSplit", "TaxBands"].map((name, i) =>
+  defineComponent({
+    name,
+    description: "Editable " + name,
+    props: z.object({
+      a: z.number(),
+      b: z.number(),
+      c: z.number(),
+      d: z.number(),
+    }),
+    component: ({ props }) => <Sheet kind={kinds[i]} values={props} />,
+  }),
+);
+function Sheet({ kind, values }) {
+  const ctx = useContext(Lab);
+  return (
+    <Lab.Provider value={{ ...ctx, x: { kind, ...values } }}>
+      <Worksheet kind={kind} />
+    </Lab.Provider>
+  );
+}
+const library = createLibrary({ components });
+async function request(path, body) {
+  const form = body instanceof FormData;
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    headers: form ? {} : { "Content-Type": "application/json" },
+    body: form ? body : JSON.stringify(body),
+  });
+  if (!res.ok) throw Error();
+  return res.json();
+}
+function App() {
+  const [hi, setHi] = useState(false),
+    [x, set] = useState(presets[0]),
+    [answer, pick] = useState(null),
+    [text, write] = useState(examples[0]),
+    [msg, say] = useState(""),
+    [live, online] = useState(false),
+    [busy, wait] = useState(false),
+    [recording, record] = useState(false);
+  const [completed, complete] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("taxshila-progress") || "[false,false,false]",
+      );
+    } catch {
+      return [false, false, false];
+    }
+  });
+  const [preferred, prefer] = useState(null);
+  const [asking, ask] = useState(false);
+  function done() {
+    const updated = completed.map((v, i) => i === index || v);
+    complete(updated);
+    try {
+      localStorage.setItem("taxshila-progress", JSON.stringify(updated));
+    } catch {}
+  }
+  const recorder = useRef(),
+    player = useRef();
+  const t = (a, b) => (hi ? b : a);
+  const index = kinds.indexOf(x.kind);
+  const names = t(
+    ["My first stipend", "GST on my bill", "My first tax slab"],
+    ["पहला स्टाइपेंड", "बिल पर GST", "टैक्स स्लैब"],
+  );
+  useEffect(() => {
+    if (location.protocol !== "file:" && !import.meta.env.VITE_PRACTICE_ONLY)
+      fetch("/api/status")
+        .then((r) => r.json())
+        .then((r) => online(r.live))
+        .catch(() => {});
+  }, []);
+  function update(v) {
+    set(v);
+    pick(null);
+    say("");
+    player.current?.pause();
+  }
+  function choose(i) {
+    ask(false);
+    update(presets[i]);
+    write(t(examples, hindi)[i]);
+  }
+  async function parse() {
+    wait(true);
+    try {
+      update(await request("list", { text }));
+      ask(false);
+      say(
+        t("Verify the extracted figures before practising.", "पहले रकम जाँच लें।"),
+      );
+    } catch {
+      say(
+        t(
+          "Could not match this case. Check the figures or use an example.",
+          "उदाहरण चुनें या रकम जाँचें।",
+        ),
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  async function mic() {
+    if (recording) {
+      recorder.current.stop();
+      return;
+    }
+    let stream;
+    try {
+      player.current?.pause();
+      wait(true);
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = (recorder.current = new MediaRecorder(stream)),
+        chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = async () => {
+        clearTimeout(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        record(false);
+        wait(true);
+        const form = new FormData();
+        form.append(
+          "file",
+          new Blob(chunks, { type: rec.mimeType.split(";")[0] }),
+          "list",
+        );
+        try {
+          write((await request("hear", form)).text);
+          say(
+            t(
+              "Check the transcript before continuing.",
+              "आगे बढ़ने से पहले शब्द जाँचें।",
+            ),
+          );
+        } catch {
+          say(
+            "Transcription failed. Try a shorter recording or type your question.",
+          );
+        } finally {
+          wait(false);
+        }
+      };
+      rec.start();
+      record(true);
+      say(t("Listening…", "सुन रहे हैं…"));
+      const timer = setTimeout(() => {
+        if (rec.state === "recording") rec.stop();
+      }, 20000);
+    } catch {
+      stream?.getTracks().forEach((t) => t.stop());
+      say(t("Microphone unavailable.", "माइक्रोफ़ोन उपलब्ध नहीं है।"));
+    } finally {
+      wait(false);
+    }
+  }
+  async function listen() {
+    wait(true);
+    try {
+      player.current?.pause();
+      const { audio } = await request("speak", { ...x, lang: t("en", "hi") });
+      player.current = new Audio("data:audio/wav;base64," + audio);
+      await player.current.play();
+    } catch {
+      say(t("Could not play audio.", "ऑडियो नहीं चला।"));
+    } finally {
+      wait(false);
+    }
+  }
+  const response =
+    "root = " +
+    ["TdsLedger", "GstSplit", "TaxBands"][index] +
+    "(" +
+    [x.a, x.b, x.c, x.d].join(",") +
+    ")";
+  const blocked = busy || recording;
+  const headings = t(
+    [
+      "Where did my ₹2,000 go?",
+      "How much GST did I pay?",
+      "Is all my income taxed at 10%?",
+    ],
+    ["मेरे ₹2,000 कहाँ गए?", "मैंने कितना GST दिया?", "क्या पूरी आय पर 10% कर है?"],
+  );
+  return (
+    <>
+      <header id="top">
+        <div className="wrap row">
+          <div className="brand">
+            <a href="#top">
+              <Seal />
+              Taxshila
+            </a>
+          </div>
+          <a className="navlink" href="#lessons">
+            {t("Lessons", "पाठ")}
+          </a>
+          <a className="navlink" href="#how">
+            {t("How it works", "कैसे सीखें")}
+          </a>
+          <button
+            className="language"
+            disabled={blocked}
+            onClick={() => {
+              document.documentElement.lang = hi ? "en" : "hi";
+              setHi(!hi);
+              if ([...examples, ...hindi].includes(text))
+                write(t(hindi, examples)[index]);
+              say("");
+              player.current?.pause();
+            }}
+          >
+            <Languages />
+            {t("हिन्दी", "English")}
+          </button>
+          <a className="pill" href="#lessons">
+            {t("Get started", "शुरू करें")} <ArrowUpRight />
+          </a>
+        </div>
+      </header>
+      <Landing t={t} />
+      <main className="wrap" id="lessons">
+        <div className="row lessonhead">
+          <h2>{t("Practice lab", "अभ्यास")}</h2>
+          <div className="progress">
+            <div>
+              {completed.map((v, i) => (
+                <i key={i} className={v ? "passed" : ""} />
+              ))}
+            </div>
+            {completed.filter(Boolean).length}/3 {t("complete", "पूरे")}
+          </div>
+        </div>
+        <nav>
+          {names.map((name, i) => {
+            const Icon = completed[i]
+              ? CircleCheck
+              : [Wallet, ReceiptText, ChartNoAxesCombined][i];
+            return (
+              <button
+                disabled={blocked}
+                key={i}
+                aria-pressed={index === i}
+                onClick={() => choose(i)}
+              >
+                <Icon />
+                {name}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="hero">
+          <div>
+            <small>
+              {t("LESSON", "पाठ")} 0{index + 1} / 03 <i />{" "}
+              {["TDS", "GST", t("INCOME TAX", "आयकर")][index]}
+            </small>
+            <h1>{headings[index]}</h1>
+            <p>{t(examples, hindi)[index]}</p>
+          </div>
+          <Art kind={x.kind} />
+        </div>
+        {live && (
+          <section className="voice">
+            <div className="row">
+              <h2>
+                <AudioLines />
+                {t("Try your own example", "अपना उदाहरण दें")}
+              </h2>
+              <button disabled={blocked} onClick={() => ask(!asking)}>
+                {asking ? <X /> : <Mic />}
+                {asking
+                  ? t("Close", "बंद करें")
+                  : t("Ask by voice or text", "बोलें या लिखें")}
+              </button>
+            </div>
+            {asking && (
+              <>
+                <p>
+                  {t(
+                    "Use fictional figures only. Audio and text go to Sarvam. Review the transcript before opening a worksheet.",
+                    "केवल काल्पनिक रकम दें। ऑडियो और टेक्स्ट Sarvam को भेजे जाते हैं।",
+                  )}
+                </p>
+                <textarea
+                  aria-label="Question"
+                  disabled={blocked}
+                  value={text}
+                  maxLength={600}
+                  onChange={(e) => write(e.target.value)}
+                />
+                <div className="row">
+                  <button disabled={busy} onClick={mic}>
+                    {recording ? <Square /> : <Mic />}
+                    {recording ? t("Stop", "रोकें") : t("Speak", "बोलें")}
+                  </button>
+                  <button
+                    disabled={blocked || !text.trim()}
+                    onClick={async () => {
+                      wait(true);
+                      try {
+                        const { language } = await request("language", {
+                          text,
+                        });
+                        prefer(language);
+                        say(
+                          language
+                            ? t("Reading language detected · ", "भाषा · ") +
+                                language
+                            : t(
+                                "Choose a reading language manually.",
+                                "भाषा चुनें।",
+                              ),
+                        );
+                      } catch {
+                        say(
+                          t("Could not detect language.", "भाषा पहचान विफल।"),
+                        );
+                      } finally {
+                        wait(false);
+                      }
+                    }}
+                  >
+                    {t("Detect language", "भाषा पहचानें")}
+                  </button>
+                  <button disabled={blocked || !text.trim()} onClick={parse}>
+                    {busy ? "…" : t("Open worksheet", "अभ्यास खोलें")}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </>
+            )}
+            <div role="status">{msg}</div>
+          </section>
+        )}
+        <Lab.Provider
+          value={{
+            x,
+            t,
+            update,
+            answer,
+            pick,
+            preferred,
+            busy: blocked,
+            live,
+            listen,
+            done,
+            reset: () => choose(index),
+            next: () => {
+              choose((index + 1) % 3);
+              document.getElementById("lessons").scrollIntoView();
+            },
+          }}
+        >
+          <Renderer library={library} response={response} isStreaming={false} />
+        </Lab.Provider>
+      </main>
+      <footer className="wrap row">
+        <span>
+          {t(
+            "Fictional figures for learning only · India · FY 2025–26",
+            "केवल काल्पनिक उदाहरण · भारत · वित्त वर्ष 2025–26",
+          )}
+        </span>
+        <span>
+          {live
+            ? t("Sarvam configured", "Sarvam सक्रिय")
+            : t("Practice mode · Voice offline", "अभ्यास · आवाज़ ऑफलाइन")}
+        </span>
+      </footer>
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(
+  <MotionConfig reducedMotion="user">
+    <App />
+  </MotionConfig>,
+);

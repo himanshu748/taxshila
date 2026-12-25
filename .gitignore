@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+old/
+*.zip
+Hisaab-Lab.html
+.codex/
+Taxshila.html
+generated_images/
