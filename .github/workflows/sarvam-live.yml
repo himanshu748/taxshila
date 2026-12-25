@@ -1,0 +1,26 @@
+name: Sarvam live checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sarvam-live
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'himanshu748/taxshila' && github.actor == 'himanshu748'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund --omit=optional
+      - run: npm test
+      - name: Verify six Sarvam integrations
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: node scripts/live-sarvam.mjs
