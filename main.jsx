@@ -1,3 +1,4 @@
+import { Challenge } from "./ui/Challenge.jsx";
 import { Landing, Seal } from "./ui/Landing.jsx";
 import { Translate } from "./ui/Translate.jsx";
 import { motion, MotionConfig } from "framer-motion";
@@ -30,7 +31,7 @@ import {
 } from "lucide-react";
 import { compute, presets, examples } from "./math.js";
 import "./style.css";
-import { Art } from "./ui/Art.jsx";
+import "./cover.css";
 import { lesson, fmt } from "./ui/lesson.js";
 import {
   Languages,
@@ -144,10 +145,21 @@ function Worksheet({ kind }) {
             <Lightbulb />
             <span>
               {kind === "tds"
-                ? t(
-                    "Try changing verified TDS to ₹1,500. Can you explain the remaining ₹500 on the original payment?",
-                    "मूल उदाहरण में TDS ₹1,500 करें। बाकी ₹500 कहाँ गए?",
-                  )
+                ? Math.abs(delta) < 0.005
+                  ? t(
+                      "The deposit and TDS match the gross payment. Try lowering the TDS.",
+                      "जमा और TDS का जोड़ सही है। TDS कम करके देखें।",
+                    )
+                  : delta > 0
+                    ? t(
+                        fmt(delta) +
+                          " is still unexplained. Check the payment statement for other deductions.",
+                        fmt(delta) + " का अंतर बाकी है। दूसरी कटौती जाँचें।",
+                      )
+                    : t(
+                        "The deposit and TDS exceed the gross amount. Check your figures.",
+                        "जमा और TDS का जोड़ कुल रकम से अधिक है।",
+                      )
                 : kind === "gst"
                   ? t(
                       "GST is already included. Adding it again counts the same tax twice.",
@@ -332,7 +344,11 @@ async function request(path, body) {
     headers: form ? {} : { "Content-Type": "application/json" },
     body: form ? body : JSON.stringify(body),
   });
-  if (!res.ok) throw Error();
+  if (!res.ok) {
+    if ([429, 503].includes(res.status))
+      window.dispatchEvent(new Event("check-service"));
+    throw Error();
+  }
   return res.json();
 }
 function App() {
@@ -371,11 +387,16 @@ function App() {
     ["पहला स्टाइपेंड", "बिल पर GST", "टैक्स स्लैब"],
   );
   useEffect(() => {
-    if (location.protocol !== "file:" && !import.meta.env.VITE_PRACTICE_ONLY)
-      fetch("/api/status")
-        .then((r) => r.json())
-        .then((r) => online(r.live))
-        .catch(() => {});
+    function refresh() {
+      if (location.protocol !== "file:" && !import.meta.env.VITE_PRACTICE_ONLY)
+        fetch("/api/status")
+          .then((r) => r.json())
+          .then((r) => online(r.live))
+          .catch(() => {});
+    }
+    refresh();
+    window.addEventListener("check-service", refresh);
+    return () => window.removeEventListener("check-service", refresh);
   }, []);
   function update(v) {
     set(v);
@@ -482,11 +503,11 @@ function App() {
   const blocked = busy || recording;
   const headings = t(
     [
-      "Where did my ₹2,000 go?",
+      "Does the payment add up?",
       "How much GST did I pay?",
       "Is all my income taxed at 10%?",
     ],
-    ["मेरे ₹2,000 कहाँ गए?", "मैंने कितना GST दिया?", "क्या पूरी आय पर 10% कर है?"],
+    ["क्या पूरा भुगतान मिला?", "मैंने कितना GST दिया?", "क्या पूरी आय पर 10% कर है?"],
   );
   return (
     <>
@@ -524,7 +545,15 @@ function App() {
           </a>
         </div>
       </header>
-      <Landing t={t} />
+      <Landing
+        t={t}
+        disabled={blocked}
+        begin={(c) => {
+          choose(0);
+          update({ ...presets[0], c });
+          document.getElementById("lessons").scrollIntoView();
+        }}
+      />
       <main className="wrap" id="lessons">
         <div className="row lessonhead">
           <h2>{t("Practice lab", "अभ्यास")}</h2>
@@ -562,12 +591,34 @@ function App() {
               {["TDS", "GST", t("INCOME TAX", "आयकर")][index]}
             </small>
             <h1>{headings[index]}</h1>
-            <p>{t(examples, hindi)[index]}</p>
+            <p>
+              {
+                [
+                  t(
+                    `You earned ${fmt(x.a)} and received ${fmt(x.b)}. Your statement shows ${fmt(x.c)} in TDS. Does that explain the difference?`,
+                    `कमाई ${fmt(x.a)}, बैंक में जमा ${fmt(x.b)}, सत्यापित TDS ${fmt(x.c)}। क्या पूरा अंतर समझ आया?`,
+                  ),
+                  t(
+                    `The bill is ${fmt(x.a)} including ${x.b}% GST. What was the original price?`,
+                    `${x.b}% GST सहित बिल ${fmt(x.a)} है। मूल कीमत क्या थी?`,
+                  ),
+                  t(
+                    `Taxable income is ${fmt(x.a)}. Which part falls into each band?`,
+                    `कर योग्य आय ${fmt(x.a)} है। हर स्लैब में कितनी रकम आती है?`,
+                  ),
+                ][index]
+              }
+            </p>
           </div>
-          <Art kind={x.kind} />
+          <div className="lessonIcon">
+            {React.createElement(
+              [Wallet, ReceiptText, ChartNoAxesCombined][index],
+              { size: 50 },
+            )}
+          </div>
         </div>
         {live && (
-          <section className="voice">
+          <section className="voice" id="voice">
             <div className="row">
               <h2>
                 <AudioLines />
@@ -660,6 +711,7 @@ function App() {
         >
           <Renderer library={library} response={response} isStreaming={false} />
         </Lab.Provider>
+        <Challenge key={x.kind} kind={x.kind} t={t} />
       </main>
       <footer className="wrap row">
         <span>
@@ -670,7 +722,7 @@ function App() {
         </span>
         <span>
           {live
-            ? t("Sarvam configured", "Sarvam सक्रिय")
+            ? t("Sarvam voice available", "Sarvam सक्रिय")
             : t("Practice mode · Voice offline", "अभ्यास · आवाज़ ऑफलाइन")}
         </span>
       </footer>

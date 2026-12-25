@@ -1,5 +1,5 @@
 # Taxshila
-[Try the free practice lab](https://taxshila-lab.vercel.app) · [Jump to the interactive worksheets](https://taxshila-lab.vercel.app/#lessons)
+[Try the free practice lab](https://taxshila-lab.vercel.app) · [Jump to the interactive worksheets](https://taxshila-lab.vercel.app/#lessons) · [Watch the narrated demo](https://taxshila-lab.vercel.app/demo.mp4)
 
 
 A bilingual English and Hindi tax practice lab for Indian students. Primary Sarvam track **Learn a New Skill**, with **Save More Money** through reconciling tax credits and checking bills. Inspired by the learning approach of [FinEd Saathi](https://dev.to/himanshu_748/i-bought-a-6-share-and-learned-the-hard-way-building-fined-saathi-in-10-days-1980).
@@ -12,7 +12,9 @@ Use Node 24 and npm. Run `npm ci`, `npm test`, `npm run build`, then `npm start`
 1. Start with the ₹20,000 internship example. Lower verified TDS to ₹500. Observe the ₹1,500 unexplained gap. Change assumed annual tax to ₹800 and compare the ₹300 balance with the payment gap. The exercise assumes a documented withholding, independent annual tax before credits and no other adjustments. It does not determine whether an internship is taxable, prescribe a rate or promise a refund.
 2. Select GST. Split a fictional ₹1,180 inclusive invoice at its stated 18% rate. The taxable base is ₹1,000. Try another rate.
 3. Compare ₹8 lakh and ₹9 lakh of taxable income. Watch each slab, then the rebate. Only resident individuals with ordinary slab income up to ₹12 lakh in FY 2025–26, AY 2026–27 under the new regime are modelled. No special-rate income, filing determination or personal advice. Figures are illustrative and exclude statutory rounding.
-4. Answer a question, switch languages and check the source links.
+4. Switch languages and try the numeric challenge below each worksheet. Check your answer for a calculation hint, then shuffle for another problem. The three lessons include 30 practice problems.
+
+The 44-second walkthrough uses Sarvam Bulbul for English narration. It replays a recorded Sarvam 105B response and a Bulbul calculation summary for consistent timing. The app makes live requests when quota is available. The video and number challenges remain usable without API credits.
 
 ## Optional Sarvam mode
 Put SARVAM_API_KEY in a private local .env file and restart the server. Use only fictional questions. Live requests can consume credits. Saaras v4 transcribes a recording of up to 20 seconds. Review it before sending. Sarvam 105B extracts the exercise type and numbers. A restricted OpenUI program renders one of three worksheets. math.js calculates results locally. Bulbul v3 reads a summary on request. The app sends recorded speech, submitted prompts and spoken summary text to Sarvam, and keeps no database. Check extracted values before use. No real accounts, PAN or uploads of documents are needed. Local tests simulate the provider. The optional GitHub workflow checks the real services separately. Microphone use requires HTTPS or localhost.
