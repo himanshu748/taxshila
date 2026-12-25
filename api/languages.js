@@ -1,3 +1,4 @@
+import { finishRoman } from "./roman.js";
 import { z } from "zod";
 import { question } from "./contracts.js";
 import { lesson } from "../ui/lesson.js";
@@ -42,7 +43,7 @@ export function addLanguageRoutes(app, call) {
     ).why;
     const result = roman
       ? await call("transliterate", {
-          input: input.replace(/[।॥]/gu, ". ").replace(/\s+/g," ").trim(),
+          input: input.replace(/[।॥]/gu, ". ").replace(/\s+/g, " ").trim(),
           source_language_code: "hi-IN",
           target_language_code: "en-IN",
         })
@@ -55,7 +56,8 @@ export function addLanguageRoutes(app, call) {
     const text = roman ? result.transliterated_text : result.translated_text;
     if (typeof text !== "string" || !text.trim())
       throw new ServiceError("unsupported", 422);
-    // Hindi sentence punctuation can remain after script conversion.
-    res.json({ text: roman ? text.replace(/[।॥]/gu, ".") : text });
+    const display = roman ? finishRoman(text) : text;
+    if (!display) throw new ServiceError("unsupported", 422);
+    res.json({ text: display });
   });
 }

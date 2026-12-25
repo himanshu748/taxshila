@@ -117,7 +117,7 @@ test("language tools use lesson copy and allowlisted targets", () =>
         }
         if (path === "transliterate") {
           assert.equal(v.source_language_code, "hi-IN");
-          return { transliterated_text: "kar।" };
+          return { transliterated_text: "mera kar।" };
         }
         throw Error();
       },
@@ -135,7 +135,7 @@ test("language tools use lesson copy and allowlisted targets", () =>
       assert.equal(
         (await (await post("explain", { kind: "gst", target: "roman" })).json())
           .text,
-        "kar.",
+        "mera kar.",
       );
       assert.equal(
         (await post("explain", { kind: "gst", target: "unsupported" })).status,
@@ -190,3 +190,12 @@ test("rate limits before provider", () =>
       assert.equal((await post("language", { text: "again" })).status, 429);
     },
   ));
+import { finishRoman } from "./api/roman.js";
+test("only repair untranslated fragments of known lessons", () => {
+  assert.equal(
+    finishRoman("bhugtan के samay २६AS देखें।"),
+    "bhugtan ke samay 26AS dekhen.",
+  );
+  assert.equal(finishRoman("TDS के समय"), null);
+  assert.equal(finishRoman("bhugtan अज्ञात"), null);
+});

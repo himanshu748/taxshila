@@ -5,8 +5,9 @@ on:
       scope:
         description: Test scope
         type: choice
-        default: Text only
+        default: Roman only
         options:
+          - Roman only
           - Text only
           - All six
 permissions:
@@ -31,4 +32,4 @@ jobs:
       - name: Verify six Sarvam integrations
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-        run: node scripts/live-sarvam.mjs ${{ inputs.scope == 'Text only' && '--text-only' || '' }}
+        run: node scripts/live-sarvam.mjs ${{ inputs.scope == 'Roman only' && '--roman-only' || inputs.scope == 'Text only' && '--text-only' || '' }}

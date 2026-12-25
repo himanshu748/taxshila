@@ -10,6 +10,7 @@ if (!key) {
   process.exit(1);
 }
 const focused = process.argv.includes("--text-only");
+const romanOnly = process.argv.includes("--roman-only");
 let status = 0,
   stop = false,
   passed = 0;
@@ -27,7 +28,9 @@ const server = createApp({ provider }).listen(0, "127.0.0.1");
 await once(server, "listening");
 async function check(name, path, body, valid) {
   status = 0;
-  if (focused && !["Hindi transliteration", "Sarvam 105B"].includes(name)) return;
+  if (romanOnly && name !== "Hindi transliteration") return;
+  if (focused && !["Hindi transliteration", "Sarvam 105B"].includes(name))
+    return;
   if (stop || !body) {
     console.log("SKIP | " + name);
     return;
@@ -45,9 +48,15 @@ async function check(name, path, body, valid) {
     );
     const data = await r.json();
     if (name === "Hindi transliteration" && r.ok) {
-      console.log("Latin letters: "+(data.text.match(/[a-z]/gi)||[]).length+", remaining Devanagari: "+(data.text.match(/[\u0900-\u097f]/gu)||[]).length);
+      console.log(
+        "Latin letters: " +
+          (data.text.match(/[a-z]/gi) || []).length +
+          ", remaining Devanagari: " +
+          (data.text.match(/[\u0900-\u097f]/gu) || []).length,
+      );
     }
-    if (["unreadable","unsupported"].includes(data.error)) console.log("Validation: "+data.error);
+    if (["unreadable", "unsupported"].includes(data.error))
+      console.log("Validation: " + data.error);
     if (!r.ok || !valid(data)) {
       console.log(
         "FAIL | " +
@@ -119,7 +128,7 @@ try {
   );
 } finally {
   server.close();
-  const total = focused ? 2 : 6;
+  const total = romanOnly ? 1 : focused ? 2 : 6;
   console.log("Live checks passed: " + passed + "/" + total);
   if (passed !== total) process.exitCode = 1;
 }
