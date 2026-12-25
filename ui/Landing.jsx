@@ -1,11 +1,17 @@
 import React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
   Play,
   AudioLines,
   Wallet,
-  CircleCheck,
+  Volume2,
+  Square,
 } from "lucide-react";
 export function Seal() {
   return (
@@ -21,11 +27,34 @@ export function Seal() {
     </svg>
   );
 }
-export function Landing({ t, begin, disabled }) {
+export function Landing({ t, begin, disabled, live, speak, player }) {
   const reduced = useReducedMotion(),
     [tds, setTds] = React.useState(1500);
   const money = (v) => "₹" + v.toLocaleString("en-IN");
   const dialog = React.useRef(null);
+  const { scrollY } = useScroll();
+  const drift = useTransform(scrollY, [0, 800], [0, 36]);
+  const [voice, status] = React.useState("idle");
+  const stop = () => {
+    player.current?.pause();
+    status("idle");
+  };
+  async function narrate() {
+    if (voice === "playing") {
+      stop();
+      return;
+    }
+    status("loading");
+    const clip = await speak(tds);
+    if (!clip) {
+      status("failed");
+      return;
+    }
+    status("playing");
+    const reset = () => status("idle");
+    clip.addEventListener("pause", reset, { once: true });
+    clip.addEventListener("ended", reset, { once: true });
+  }
   const enter = (delay) =>
     reduced
       ? {}
@@ -36,109 +65,152 @@ export function Landing({ t, begin, disabled }) {
         };
   return (
     <div className="stage">
+      <motion.div
+        aria-hidden="true"
+        className="panorama"
+        style={{ y: reduced ? 0 : drift }}
+      />
       <div className="cover wrap">
         <div className="pitch">
           <motion.div className="eyebrow" {...enter(0)}>
             <AudioLines size={18} />
-            {t("Voice lessons powered by Sarvam", "Sarvam के साथ बोलकर सीखें")}
+            {t(
+              "Taxshila  ·  A tax school for Indian students",
+              "Taxshila  ·  भारतीय छात्रों की टैक्स पाठशाला",
+            )}
           </motion.div>
-          <motion.h1 {...enter(0.08)}>
+          <motion.h1 {...enter(0.07)}>
             {t(
               <>
-                Your first
-                <br />
-                paycheck,
-                <br />
-                <em>decoded.</em>
+                Learn tax <em>by doing.</em>
               </>,
               <>
-                पहली कमाई,
-                <br />
-                <em>आसान हिसाब।</em>
+                खुद करके <em>टैक्स सीखें।</em>
               </>,
             )}
           </motion.h1>
-          <motion.p {...enter(0.15)}>
+          <motion.p {...enter(0.14)}>
             {t(
-              "Where did that ₹2,000 go? Make sense of TDS, GST and tax slabs with hands-on lessons for Indian students.",
-              "₹2,000 कहाँ गए? खुद रकम बदलकर टीडीएस, जीएसटी और टैक्स स्लैब समझें।",
+              "Start with your first stipend. Then explore GST on a bill and see how income tax slabs work.",
+              "पहले स्टाइपेंड से शुरू करें। फिर बिल पर GST और आयकर के स्लैब समझें।",
             )}
           </motion.p>
-          <motion.div className="actions" {...enter(0.22)}>
-            <button
-              className="pill"
-              disabled={disabled}
-              onClick={() => begin(tds)}
-            >
-              {t("Try the payslip", "हिसाब देखें")} <ArrowRight />
-            </button>
-            <button
-              className="watch"
-              onClick={() => {
-                dialog.current.showModal();
-                dialog.current
-                  .querySelector("video")
-                  .play()
-                  .catch(() => {});
-              }}
-            >
-              <Play size={16} fill="currentColor" />
-              {t("Watch demo", "डेमो देखें")}
-            </button>
-          </motion.div>
         </div>
         <motion.div className="vista" {...enter(0.18)}>
-          <div className="sunburst" aria-hidden="true">
-            ₹
-          </div>
           <motion.div
-            className="slip"
-            initial={reduced ? false : { rotate: 7 }}
-            animate={{ rotate: 0 }}
-            transition={{ duration: 1 }}
+            className="sunburst"
+            aria-hidden="true"
+            animate={reduced ? {} : { y: [0, -7, 0], rotate: [14, 23, 14] }}
+            transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
           >
+            ₹
+          </motion.div>
+          <div className="slip">
             <div className="row sliphead">
-              <Wallet /> {t("Internship payslip", "स्टाइपेंड पर्ची")}
-              <small>{t("Sample", "उदाहरण")}</small>
+              <Wallet size={19} />
+              {t("Sample stipend", "स्टाइपेंड का उदाहरण")}
+              {live && (
+                <button className="speak" disabled={disabled} onClick={narrate}>
+                  {voice === "playing" ? (
+                    <Square size={15} />
+                  ) : (
+                    <Volume2 size={16} />
+                  )}
+                  {voice === "playing"
+                    ? t("Stop", "रोकें")
+                    : voice === "loading"
+                      ? t("Loading…", "लोड हो रहा है…")
+                      : t("Listen", "सुनें")}
+                </button>
+              )}
             </div>
-            <div className="row">
-              {t("Promised", "तय रकम")}
-              <b>₹20,000</b>
-            </div>
-            <div className="row">
-              {t("In your bank", "बैंक में")}
-              <b>₹18,000</b>
+            {voice === "failed" && (
+              <small role="status">
+                {t(
+                  "Audio unavailable. Try again later.",
+                  "आवाज़ अभी उपलब्ध नहीं है।",
+                )}
+              </small>
+            )}
+            <div className="ledger">
+              <span>
+                {t("Offered", "तय रकम")}
+                <b>₹20,000</b>
+              </span>
+              <span>
+                {t("Received", "बैंक में")}
+                <b>₹18,000</b>
+              </span>
+              <span aria-live="polite">
+                {t("Unexplained", "बाकी अंतर")}
+                <b>{money(2000 - tds)}</b>
+              </span>
             </div>
             <label htmlFor="deduction" className="row">
-              {t("Verified TDS", "सत्यापित टीडीएस")}
+              {t("TDS (tax deducted at source)", "TDS (स्रोत पर कटा कर)")}
               <b>{money(tds)}</b>
             </label>
             <input
               id="deduction"
+              disabled={disabled}
               type="range"
               min="0"
               max="2000"
               step="100"
               value={tds}
-              onChange={(e) => setTds(+e.target.value)}
+              aria-valuetext={money(tds)}
+              onChange={(e) => {
+                stop();
+                setTds(+e.target.value);
+              }}
             />
-            <div className="balance row" aria-live="polite">
-              {tds === 2000 ? (
-                <>
-                  <CircleCheck />
-                  {t("Fully explained", "पूरा हिसाब मिला")}
-                </>
-              ) : (
-                t("Still unexplained", "बाकी अंतर")
-              )}
-              <strong>{money(2000 - tds)}</strong>
-            </div>
-          </motion.div>
-          <div className="footnote">
-            {t("Slide the TDS amount to explore", "टीडीएस बदलकर देखें")}
           </div>
         </motion.div>
+        <motion.div className="actions" {...enter(0.22)}>
+          <button
+            className="pill"
+            disabled={disabled}
+            onClick={() => {
+              stop();
+              begin(tds);
+            }}
+          >
+            {t("Explore this payslip", "हिसाब देखें")}
+            <ArrowRight />
+          </button>
+          <button
+            className="watch"
+            disabled={disabled}
+            onClick={() => {
+              stop();
+              dialog.current.showModal();
+              dialog.current
+                .querySelector("video")
+                .play()
+                .catch(() => {});
+            }}
+          >
+            <Play size={15} fill="currentColor" />
+            {t("Watch demo", "डेमो देखें")}
+          </button>
+        </motion.div>
       </div>
+      <motion.div className="bubble pupil" {...enter(0.4)}>
+        {t("Where did ₹2,000 go?", "₹2,000 कहाँ गए?")}
+      </motion.div>
+      <motion.div className="bubble guide" {...enter(0.55)}>
+        {tds === 2000
+          ? t("TDS explains the full gap.", "पूरा अंतर TDS है।")
+          : tds === 0
+            ? t("Check the payment statement.", "भुगतान का विवरण देखें।")
+            : t(
+                money(tds) +
+                  " was withheld. Check the other " +
+                  money(2000 - tds) +
+                  ".",
+                money(tds) + " का TDS कटा। बाकी " + money(2000 - tds) + " जाँचें।",
+              )}
+      </motion.div>
       <dialog
         ref={dialog}
         aria-label="Taxshila demo"

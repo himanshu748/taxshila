@@ -481,13 +481,17 @@ function App() {
       wait(false);
     }
   }
-  async function listen() {
+  async function playSummary(values) {
     wait(true);
     try {
       player.current?.pause();
-      const { audio } = await request("speak", { ...x, lang: t("en", "hi") });
+      const { audio } = await request("speak", {
+        ...values,
+        lang: t("en", "hi"),
+      });
       player.current = new Audio("data:audio/wav;base64," + audio);
       await player.current.play();
+      return player.current;
     } catch {
       say(t("Could not play audio.", "ऑडियो नहीं चला।"));
     } finally {
@@ -546,6 +550,9 @@ function App() {
         </div>
       </header>
       <Landing
+        live={live}
+        speak={(c) => playSummary({ ...presets[0], c })}
+        player={player}
         t={t}
         disabled={blocked}
         begin={(c) => {
@@ -700,7 +707,7 @@ function App() {
             preferred,
             busy: blocked,
             live,
-            listen,
+            listen: () => playSummary(x),
             done,
             reset: () => choose(index),
             next: () => {
