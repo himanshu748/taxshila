@@ -580,4 +580,45 @@ dialog button {
     font-size: 37px;
   }
 }
-@media(max-width:420px){.slip label {font-size:12px}.slip label b{font-size:15px}}
+@media (max-width: 420px) {
+  .slip label {
+    font-size: 12px;
+  }
+  .slip label b {
+    font-size: 15px;
+  }
+}
+#case {
+  padding-top: 40px;
+}
+.oral {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 15px;
+}
+.oral button {
+  white-space: nowrap;
+  background: transparent;
+  border-color: #15393266;
+  font-size: 14px;
+}
+.oral small {
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  .oral {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .stage .actions button {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .stage .actions button svg {
+    width: 14px;
+  }
+  .stage .actions {
+    flex-wrap: wrap;
+  }
+}

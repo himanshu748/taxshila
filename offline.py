@@ -6,4 +6,6 @@ s=re.sub('<script type="module" crossorigin src="(.*?)"></script>',lambda m:'<sc
 s=re.sub('<link rel="stylesheet" crossorigin href="(.*?)">',lambda m:'<style>'+(p/m[1].lstrip('./')).read_text()+'</style>',s)
 for img in p.glob("assets/*.webp"):
  s=s.replace("./"+img.name,"data:image/webp;base64,"+base64.b64encode(img.read_bytes()).decode())
+for name,mime in [('case-en.mp3','audio/mpeg'),('case-hi.mp3','audio/mpeg'),('mystery.mp4','video/mp4')]:
+ s=s.replace('/'+name,'data:'+mime+';base64,'+base64.b64encode((p/name).read_bytes()).decode())
 Path('Taxshila.html').write_text(s)

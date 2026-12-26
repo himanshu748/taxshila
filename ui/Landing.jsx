@@ -172,10 +172,14 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
             disabled={disabled}
             onClick={() => {
               stop();
-              begin(tds);
+              if (tds === 1500)
+                document.getElementById("case").scrollIntoView();
+              else begin(tds);
             }}
           >
-            {t("Explore this payslip", "हिसाब देखें")}
+            {tds === 1500
+              ? t("Solve the ₹500 mystery", "₹500 की पहेली सुलझाएँ")
+              : t("Explore this payslip", "हिसाब देखें")}
             <ArrowRight />
           </button>
           <button
@@ -219,7 +223,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
         <button onClick={() => dialog.current.close()}>
           {t("Close", "बंद करें")} ×
         </button>
-        <video src="/demo.mp4" controls playsInline preload="none" />
+        <video src="/mystery.mp4" controls playsInline preload="none" />
       </dialog>
     </div>
   );

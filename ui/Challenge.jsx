@@ -1,9 +1,11 @@
+import { spokenAmount } from "./spoken.js";
 import React, { useState } from "react";
-import { Target, Shuffle } from "lucide-react";
+import { Target, Shuffle, Mic, Square } from "lucide-react";
 import { compute } from "../math.js";
 import { fmt } from "./lesson.js";
 
-export function Challenge({ kind, t }) {
+export function Challenge({ kind, t, live, mic, recording, blocked }) {
+  const [heard, report] = useState("");
   const [round, advance] = useState(0),
     [answer, type] = useState(""),
     [checked, check] = useState(false);
@@ -61,6 +63,7 @@ export function Challenge({ kind, t }) {
           <label>
             ₹{" "}
             <input
+              disabled={blocked}
               required
               type="number"
               min="0"
@@ -68,16 +71,21 @@ export function Challenge({ kind, t }) {
               aria-label={t("Your answer", "आपका जवाब")}
               value={answer}
               onChange={(e) => {
+                report("");
                 type(e.target.value);
                 check(false);
               }}
             />
           </label>
-          <button className="pill">{t("Check", "जाँचें")}</button>
+          <button disabled={blocked} className="pill">
+            {t("Check", "जाँचें")}
+          </button>
           <button
             type="button"
+            disabled={blocked}
             aria-label={t("New problem", "नया सवाल")}
             onClick={() => {
+              report("");
               advance(round + 1);
               type("");
               check(false);
@@ -86,7 +94,48 @@ export function Challenge({ kind, t }) {
             <Shuffle />
           </button>
         </div>
+        {live && (
+          <div className="oral">
+            <button
+              type="button"
+              disabled={blocked && !recording}
+              onClick={() => {
+                check(false);
+                mic((transcript, message) => {
+                  if (message) {
+                    report(message);
+                    return;
+                  }
+                  const n = spokenAmount(transcript);
+                  check(false);
+                  type(n === null ? "" : String(n));
+                  report(
+                    n === null
+                      ? t(
+                          "I couldn't isolate one amount. Please type it.",
+                          "एक रकम नहीं मिली। कृपया लिखें।",
+                        )
+                      : t(
+                          "Heard " + fmt(n) + ". Review before checking.",
+                          "सुना " + fmt(n) + "। जाँचने से पहले पुष्टि करें।",
+                        ),
+                  );
+                });
+              }}
+            >
+              {recording ? <Square /> : <Mic />}
+              {recording ? t("Stop", "रोकें") : t("Say answer", "जवाब बोलें")}
+            </button>
+            <small>
+              {t(
+                "Say one amount. Sarvam transcribes up to 8 seconds.",
+                "एक रकम बोलें। Sarvam 8 सेकंड तक आवाज़ को लिखेगा।",
+              )}
+            </small>
+          </div>
+        )}
         <div role="status">
+          {!checked && heard}
           {checked &&
             (right
               ? t("Correct! ", "सही! ") + formula + " = " + fmt(expected)

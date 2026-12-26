@@ -1,3 +1,4 @@
+import { Detective } from "./ui/Detective.jsx";
 import { Challenge } from "./ui/Challenge.jsx";
 import { Landing, Seal } from "./ui/Landing.jsx";
 import { Translate } from "./ui/Translate.jsx";
@@ -362,14 +363,16 @@ function App() {
     [recording, record] = useState(false);
   const [completed, complete] = useState(() => {
     try {
-      return JSON.parse(
-        localStorage.getItem("taxshila-progress") || "[false,false,false]",
+      const saved = JSON.parse(
+        localStorage.getItem("taxshila-progress") || "[]",
       );
+      return presets.map((_, i) => saved?.[i] === true);
     } catch {
       return [false, false, false];
     }
   });
   const [preferred, prefer] = useState(null);
+  const [dictating, dictate] = useState(false);
   const [asking, ask] = useState(false);
   function done() {
     const updated = completed.map((v, i) => i === index || v);
@@ -428,14 +431,18 @@ function App() {
       wait(false);
     }
   }
-  async function mic() {
+  async function mic(answerCallback = null) {
     if (recording) {
-      recorder.current.stop();
+      if (recorder.current.state === "recording") recorder.current.stop();
       return;
     }
     let stream;
+    const feedback = (message) =>
+      answerCallback ? answerCallback(null, message) : say(message);
+    dictate(Boolean(answerCallback));
     try {
       player.current?.pause();
+      document.querySelector(".det-audio audio")?.pause();
       wait(true);
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = (recorder.current = new MediaRecorder(stream)),
@@ -453,7 +460,12 @@ function App() {
           "list",
         );
         try {
-          write((await request("hear", form)).text);
+          const transcript = (await request("hear", form)).text;
+          if (answerCallback) {
+            answerCallback(transcript);
+            return;
+          }
+          write(transcript);
           say(
             t(
               "Check the transcript before continuing.",
@@ -461,22 +473,30 @@ function App() {
             ),
           );
         } catch {
-          say(
-            "Transcription failed. Try a shorter recording or type your question.",
+          feedback(
+            t(
+              "Could not transcribe. Type instead or try again.",
+              "आवाज़ समझ नहीं आई। लिखें या दोबारा बोलें।",
+            ),
           );
         } finally {
+          dictate(false);
           wait(false);
         }
       };
       rec.start();
       record(true);
-      say(t("Listening…", "सुन रहे हैं…"));
-      const timer = setTimeout(() => {
-        if (rec.state === "recording") rec.stop();
-      }, 20000);
+      feedback(t("Listening…", "सुन रहे हैं…"));
+      const timer = setTimeout(
+        () => {
+          if (rec.state === "recording") rec.stop();
+        },
+        answerCallback ? 8000 : 20000,
+      );
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
-      say(t("Microphone unavailable.", "माइक्रोफ़ोन उपलब्ध नहीं है।"));
+      dictate(false);
+      feedback(t("Microphone unavailable.", "माइक्रोफ़ोन उपलब्ध नहीं है।"));
     } finally {
       wait(false);
     }
@@ -489,6 +509,7 @@ function App() {
         ...values,
         lang: t("en", "hi"),
       });
+      document.querySelector(".det-audio audio")?.pause();
       player.current = new Audio("data:audio/wav;base64," + audio);
       await player.current.play();
       return player.current;
@@ -498,6 +519,13 @@ function App() {
       wait(false);
     }
   }
+  useEffect(() => {
+    function pauseOtherAudio(e) {
+      if (e.target instanceof HTMLMediaElement) player.current?.pause();
+    }
+    document.addEventListener("play", pauseOtherAudio, true);
+    return () => document.removeEventListener("play", pauseOtherAudio, true);
+  }, []);
   const response =
     "root = " +
     ["TdsLedger", "GstSplit", "TaxBands"][index] +
@@ -526,8 +554,8 @@ function App() {
           <a className="navlink" href="#lessons">
             {t("Lessons", "पाठ")}
           </a>
-          <a className="navlink" href="#how">
-            {t("How it works", "कैसे सीखें")}
+          <a className="navlink" href="#case">
+            {t("Stipend detective", "स्टाइपेंड की पड़ताल")}
           </a>
           <button
             className="language"
@@ -544,7 +572,7 @@ function App() {
             <Languages />
             {t("हिन्दी", "English")}
           </button>
-          <a className="pill" href="#lessons">
+          <a className="pill" href="#case">
             {t("Get started", "शुरू करें")} <ArrowUpRight />
           </a>
         </div>
@@ -561,6 +589,9 @@ function App() {
           document.getElementById("lessons").scrollIntoView();
         }}
       />
+      <div className="wrap" id="case">
+        <Detective t={t} />
+      </div>
       <main className="wrap" id="lessons">
         <div className="row lessonhead">
           <h2>{t("Practice lab", "अभ्यास")}</h2>
@@ -654,9 +685,11 @@ function App() {
                   onChange={(e) => write(e.target.value)}
                 />
                 <div className="row">
-                  <button disabled={busy} onClick={mic}>
-                    {recording ? <Square /> : <Mic />}
-                    {recording ? t("Stop", "रोकें") : t("Speak", "बोलें")}
+                  <button disabled={busy || dictating} onClick={() => mic()}>
+                    {recording && !dictating ? <Square /> : <Mic />}
+                    {recording && !dictating
+                      ? t("Stop", "रोकें")
+                      : t("Speak", "बोलें")}
                   </button>
                   <button
                     disabled={blocked || !text.trim()}
@@ -718,7 +751,15 @@ function App() {
         >
           <Renderer library={library} response={response} isStreaming={false} />
         </Lab.Provider>
-        <Challenge key={x.kind} kind={x.kind} t={t} />
+        <Challenge
+          key={x.kind}
+          kind={x.kind}
+          t={t}
+          mic={mic}
+          live={live}
+          recording={recording && dictating}
+          blocked={blocked}
+        />
       </main>
       <footer className="wrap row">
         <span>
@@ -730,7 +771,10 @@ function App() {
         <span>
           {live
             ? t("Sarvam voice available", "Sarvam सक्रिय")
-            : t("Practice mode · Voice offline", "अभ्यास · आवाज़ ऑफलाइन")}
+            : t(
+                "Practice mode · Recorded case audio",
+                "अभ्यास · रिकॉर्ड किया गया सवाल",
+              )}
         </span>
       </footer>
     </>
