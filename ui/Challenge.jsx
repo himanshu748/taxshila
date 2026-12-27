@@ -1,10 +1,11 @@
 import { spokenAmount } from "./spoken.js";
 import React, { useState } from "react";
 import { Target, Shuffle, Mic, Square } from "lucide-react";
-import { compute } from "../math.js";
+import { compute, presets } from "../math.js";
+import { pathPreset } from "./paths.js";
 import { fmt } from "./lesson.js";
 
-export function Challenge({ kind, t, live, mic, recording, blocked }) {
+export function Challenge({ kind, t, live, mic, recording, blocked, pathId }) {
   const [heard, report] = useState("");
   const [round, advance] = useState(0),
     [answer, type] = useState(""),
@@ -12,11 +13,16 @@ export function Challenge({ kind, t, live, mic, recording, blocked }) {
   const n = round % 10,
     gst = kind === "gst",
     tds = kind === "tds";
-  const gross = 20000 + n * 1000,
-    gap = 2000 + n * 100,
-    withheld = 1500 + n * 50;
-  const bill = (10 + n) * 118,
-    salary = 850000 + n * 30000;
+  const pay = pathPreset(pathId, 0, presets),
+    purchase = pathPreset(pathId, 1, presets),
+    annual = pathPreset(pathId, 2, presets);
+  const gross = pay.a + n * 1000,
+    gap = pay.a - pay.b + n * 100,
+    withheld = (pathId ? pay.c : 1500) + n * 50;
+  const bill = purchase.a + n * 118,
+    salary =
+      (pathId ? Math.min(930000, Math.max(850000, annual.a)) : 850000) +
+      n * 30000;
   const x = tds
     ? { kind, a: gross, b: gross - gap, c: withheld, d: 0 }
     : gst

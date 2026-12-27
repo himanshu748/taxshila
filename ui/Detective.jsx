@@ -96,7 +96,7 @@ function Evidence({ record, step, solved, t }) {
   );
 }
 
-export function Detective({ t }) {
+export function Detective({ t, onContinue, disabled }) {
   const [step, go] = useState(0);
   const [selection, choose] = useState(null);
   const intro = useId();
@@ -187,6 +187,15 @@ export function Detective({ t }) {
                 `₹2,000 के अंतर में ${fmt(stipend.tds)} TDS था और ${fmt(stipend.shuttle)} कैंपस बस का किराया। अगली बार हर कटौती को टैक्स मानने से पहले उसका रिकॉर्ड जाँचें।`,
               )}
             </p>
+            <button
+              className="det-next"
+              type="button"
+              disabled={disabled}
+              onClick={onContinue}
+            >
+              {t("Continue to practice", "अभ्यास जारी रखें")}{" "}
+              <ArrowRight aria-hidden="true" />
+            </button>
             <button className="det-reset" type="button" onClick={() => show(0)}>
               <RotateCcw />
               {t("Solve again", "फिर से हल करें")}

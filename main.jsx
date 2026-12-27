@@ -1,3 +1,5 @@
+import { Paths } from "./ui/Paths.jsx";
+import { getPath, pathPreset, nextPathLesson } from "./ui/paths.js";
 import { Detective } from "./ui/Detective.jsx";
 import { Challenge } from "./ui/Challenge.jsx";
 import { Landing, Seal } from "./ui/Landing.jsx";
@@ -372,6 +374,9 @@ function App() {
     }
   });
   const [preferred, prefer] = useState(null);
+  const [selectedPath, selectPath] = useState(null);
+  const [activePath, setActivePath] = useState(null);
+  const profile = getPath(activePath);
   const [dictating, dictate] = useState(false);
   const [asking, ask] = useState(false);
   function done() {
@@ -385,10 +390,15 @@ function App() {
     player = useRef();
   const t = (a, b) => (hi ? b : a);
   const index = kinds.indexOf(x.kind);
-  const names = t(
-    ["My first stipend", "GST on my bill", "My first tax slab"],
-    ["पहला स्टाइपेंड", "बिल पर GST", "टैक्स स्लैब"],
-  );
+  const names = profile
+    ? t(
+        ["Payment & TDS", "GST on a bill", "Annual tax bands"],
+        ["भुगतान और TDS", "बिल पर GST", "सालाना कर स्लैब"],
+      )
+    : t(
+        ["My first stipend", "GST on my bill", "My first tax slab"],
+        ["पहला स्टाइपेंड", "बिल पर GST", "टैक्स स्लैब"],
+      );
   useEffect(() => {
     function refresh() {
       if (location.protocol !== "file:" && !import.meta.env.VITE_PRACTICE_ONLY)
@@ -407,10 +417,42 @@ function App() {
     say("");
     player.current?.pause();
   }
-  function choose(i) {
+  function samplePrompt(i, id, language = hi) {
+    if (!id) return (language ? hindi : examples)[i];
+    const v = pathPreset(id, i, presets);
+    const english = [
+      `A fictional payment of ₹${v.a} yields a bank deposit of ₹${v.b}, with verified TDS of ₹${v.c}. What is unexplained?`,
+      `A fictional bill of ₹${v.a} includes ${v.b}% GST. What was the original price?`,
+      `Assume fictional taxable income of ₹${v.a}, how do the FY 2025–26 new-regime slabs work?`,
+    ];
+    const translated = [
+      `काल्पनिक भुगतान ₹${v.a}, बैंक में ₹${v.b} और सत्यापित TDS ₹${v.c}। कितना अंतर बाकी है?`,
+      `काल्पनिक बिल ₹${v.a} में ${v.b}% GST शामिल है। मूल कीमत क्या थी?`,
+      `काल्पनिक कर योग्य आय ₹${v.a} है। वित्त वर्ष 2025–26 की नई व्यवस्था के स्लैब कैसे काम करते हैं?`,
+    ];
+    return (language ? translated : english)[i];
+  }
+  function choose(i, id = activePath) {
     ask(false);
-    update(presets[i]);
-    write(t(examples, hindi)[i]);
+    update(pathPreset(id, i, presets));
+    write(samplePrompt(i, id));
+  }
+  function startPath(id) {
+    const path = getPath(id);
+    if (!path) return;
+    setActivePath(id);
+    choose(path.order[0], id);
+    requestAnimationFrame(() =>
+      document.getElementById("lessons").scrollIntoView(),
+    );
+  }
+  function openGeneralPractice() {
+    setActivePath(null);
+    selectPath(null);
+    choose(0, null);
+    requestAnimationFrame(() =>
+      document.getElementById("lessons").scrollIntoView(),
+    );
   }
   async function parse() {
     wait(true);
@@ -551,6 +593,9 @@ function App() {
               Taxshila
             </a>
           </div>
+          <a className="navlink" href="#paths">
+            {t("Your path", "आपका रास्ता")}
+          </a>
           <a className="navlink" href="#lessons">
             {t("Lessons", "पाठ")}
           </a>
@@ -563,8 +608,14 @@ function App() {
             onClick={() => {
               document.documentElement.lang = hi ? "en" : "hi";
               setHi(!hi);
-              if ([...examples, ...hindi].includes(text))
-                write(t(hindi, examples)[index]);
+              if (
+                [
+                  ...examples,
+                  ...hindi,
+                  ...kinds.map((_, i) => samplePrompt(i, activePath, hi)),
+                ].includes(text)
+              )
+                write(samplePrompt(index, activePath, !hi));
               say("");
               player.current?.pause();
             }}
@@ -572,7 +623,7 @@ function App() {
             <Languages />
             {t("हिन्दी", "English")}
           </button>
-          <a className="pill" href="#case">
+          <a className="pill" href="#paths">
             {t("Get started", "शुरू करें")} <ArrowUpRight />
           </a>
         </div>
@@ -584,15 +635,47 @@ function App() {
         t={t}
         disabled={blocked}
         begin={(c) => {
-          choose(0);
+          setActivePath(null);
+          selectPath(null);
+          choose(0, null);
           update({ ...presets[0], c });
           document.getElementById("lessons").scrollIntoView();
         }}
       />
+      <Paths
+        t={t}
+        selected={selectedPath}
+        choose={selectPath}
+        start={startPath}
+        disabled={blocked}
+      />
       <div className="wrap" id="case">
-        <Detective t={t} />
+        <Detective
+          t={t}
+          onContinue={() =>
+            activePath || selectedPath
+              ? startPath(activePath || selectedPath)
+              : openGeneralPractice()
+          }
+          disabled={blocked}
+        />
       </div>
       <main className="wrap" id="lessons">
+        {profile && (
+          <div className="path-current">
+            <span>
+              {t("Learning path", "सीखने का रास्ता")} · {t(...profile.label)}
+            </span>
+            <a href="#paths">{t("Change path", "रास्ता बदलें")}</a>
+            <button
+              className="link"
+              disabled={blocked}
+              onClick={openGeneralPractice}
+            >
+              {t("General examples", "सामान्य उदाहरण")}
+            </button>
+          </div>
+        )}
         <div className="row lessonhead">
           <h2>{t("Practice lab", "अभ्यास")}</h2>
           <div className="progress">
@@ -605,7 +688,8 @@ function App() {
           </div>
         </div>
         <nav>
-          {names.map((name, i) => {
+          {(profile?.order ?? [0, 1, 2]).map((i) => {
+            const name = names[i];
             const Icon = completed[i]
               ? CircleCheck
               : [Wallet, ReceiptText, ChartNoAxesCombined][i];
@@ -625,10 +709,17 @@ function App() {
         <div className="hero">
           <div>
             <small>
-              {t("LESSON", "पाठ")} 0{index + 1} / 03 <i />{" "}
+              {t("LESSON", "पाठ")} 0
+              {(profile?.order ?? [0, 1, 2]).indexOf(index) + 1} / 03 <i />{" "}
               {["TDS", "GST", t("INCOME TAX", "आयकर")][index]}
             </small>
             <h1>{headings[index]}</h1>
+            <span className="path-scenario-label">
+              {t(
+                "Separate fictional practice example · not the detective case",
+                "अलग काल्पनिक अभ्यास · पड़ताल वाला केस नहीं",
+              )}
+            </span>
             <p>
               {
                 [
@@ -744,7 +835,7 @@ function App() {
             done,
             reset: () => choose(index),
             next: () => {
-              choose((index + 1) % 3);
+              choose(nextPathLesson(activePath, index));
               document.getElementById("lessons").scrollIntoView();
             },
           }}
@@ -752,8 +843,9 @@ function App() {
           <Renderer library={library} response={response} isStreaming={false} />
         </Lab.Provider>
         <Challenge
-          key={x.kind}
+          key={`${x.kind}:${activePath ?? "general"}`}
           kind={x.kind}
+          pathId={activePath}
           t={t}
           mic={mic}
           live={live}

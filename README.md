@@ -2,7 +2,7 @@
 [Try the free practice lab](https://taxshila-lab.vercel.app) · [Jump to the interactive worksheets](https://taxshila-lab.vercel.app/#lessons) · [Watch the narrated demo](https://taxshila-lab.vercel.app/mystery.mp4)
 
 
-A bilingual English and Hindi tax practice lab for Indian students. Primary Sarvam track **Learn a New Skill**, with **Save More Money** through reconciling tax credits and checking bills. Inspired by the learning approach of [FinEd Saathi](https://dev.to/himanshu_748/i-bought-a-6-share-and-learned-the-hard-way-building-fined-saathi-in-10-days-1980).
+A bilingual English and Hindi tax practice lab for Indian students and early earners. Primary Sarvam track **Learn a New Skill**, with **Save More Money** through reconciling tax credits and checking bills. Inspired by the learning approach of [FinEd Saathi](https://dev.to/himanshu_748/i-bought-a-6-share-and-learned-the-hard-way-building-fined-saathi-in-10-days-1980).
 
 ## Run
 Use Node 24 and npm. Run `npm ci`, `npm test`, `npm run build`, then `npm start`. Open http://127.0.0.1:4173. To generate the optional standalone file after building, run `python3 offline.py`.
@@ -10,6 +10,10 @@ Use Node 24 and npm. Run `npm ci`, `npm test`, `npm run build`, then `npm start`
 ## Start with the [stipend mystery](https://taxshila-lab.vercel.app/#case)
 
 You expected ₹20,000. The bank shows ₹18,000. Was the entire difference tax? Inspect three fictional records, test a theory and use the feedback to account for every rupee. Switch between Hindi and English at any step. Both Bulbul v3 recordings play without a live API request.
+
+## Choose a learning path
+
+Select a fictional income situation: student, intern, salaried employee, freelancer, creator or multiple income sources. Each path recommends a different starting worksheet, provides its own sample figures, record checklist and knowledge check. All three worksheets stay accessible in each path. Salaried, freelance, creator and mixed paths also include an editable income-composition exercise to distinguish receipts, assumed allowable reductions and net arithmetic without inferring eligibility or loss treatment. The stipend detective case is a separate fictional example; use **Continue to practice** afterwards. The selector is session-only and does not send role or tax records to Sarvam. No actual tax status, registration obligation, deductions, tax rates, return eligibility or refunds are inferred from a job title. The examples remain pinned to FY 2025–26 / AY 2026–27.
 
 ## Explore the worksheets
 
@@ -25,6 +29,9 @@ Put SARVAM_API_KEY in a private local .env file and restart the server. Use only
 
 ## References
 - [Income Tax Department, ITR-2 FAQ, questions 3–7](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/itr-2/itr-2-faqs)
+- [Income Tax Department, Salaried individuals AY 2026–27](https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1?Id=292)
+- [Income Tax Department, Business / profession AY 2026–27](https://www.incometax.gov.in/iec/foportal/help/individual-business-profession)
+- [Income Tax Department, Income Tax Returns FAQs](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/income-tax-returns)
 - [CBIC, CGST Rule 35](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf#page=34)
 
 ## Language tools and safeguards

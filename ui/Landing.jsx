@@ -75,8 +75,8 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
           <motion.div className="eyebrow" {...enter(0)}>
             <AudioLines size={18} />
             {t(
-              "Taxshila  ·  A tax school for Indian students",
-              "Taxshila  ·  भारतीय छात्रों की टैक्स पाठशाला",
+              "Taxshila  ·  A tax school for students and early earners",
+              "Taxshila  ·  छात्रों और नई कमाई करने वालों की टैक्स पाठशाला",
             )}
           </motion.div>
           <motion.h1 {...enter(0.07)}>
@@ -91,8 +91,8 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
           </motion.h1>
           <motion.p {...enter(0.14)}>
             {t(
-              "Start with your first stipend. Then explore GST on a bill and see how income tax slabs work.",
-              "पहले स्टाइपेंड से शुरू करें। फिर बिल पर GST और आयकर के स्लैब समझें।",
+              "Student, intern, employee or independent earner? Find your own learning path, then practise payment deductions, GST and income tax with fictional examples.",
+              "छात्र, इंटर्न, कर्मचारी या स्वतंत्र काम करने वाले? अपना रास्ता चुनें और काल्पनिक उदाहरणों से कटौती, GST और आयकर समझें।",
             )}
           </motion.p>
         </div>
