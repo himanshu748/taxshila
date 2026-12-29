@@ -1,4 +1,5 @@
 import React from "react";
+import { browserHref } from "./routes.js";
 import {
   motion,
   useReducedMotion,
@@ -12,6 +13,8 @@ import {
   Wallet,
   Volume2,
   Square,
+  CircleCheck,
+  BookOpen,
 } from "lucide-react";
 export function Seal() {
   return (
@@ -27,7 +30,7 @@ export function Seal() {
     </svg>
   );
 }
-export function Landing({ t, begin, disabled, live, speak, player }) {
+export function Landing({ t, begin, disabled, live, speak, player, navigate }) {
   const reduced = useReducedMotion(),
     [tds, setTds] = React.useState(1500);
   const money = (v) => "₹" + v.toLocaleString("en-IN");
@@ -74,10 +77,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
         <div className="pitch">
           <motion.div className="eyebrow" {...enter(0)}>
             <AudioLines size={18} />
-            {t(
-              "Taxshila  ·  A tax school for students and early earners",
-              "Taxshila  ·  छात्रों और नई कमाई करने वालों की टैक्स पाठशाला",
-            )}
+            {t("A practical tax school for India", "भारत की व्यावहारिक टैक्स पाठशाला")}
           </motion.div>
           <motion.h1 {...enter(0.07)}>
             {t(
@@ -91,8 +91,8 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
           </motion.h1>
           <motion.p {...enter(0.14)}>
             {t(
-              "Student, intern, employee or independent earner? Find your own learning path, then practise payment deductions, GST and income tax with fictional examples.",
-              "छात्र, इंटर्न, कर्मचारी या स्वतंत्र काम करने वाले? अपना रास्ता चुनें और काल्पनिक उदाहरणों से कटौती, GST और आयकर समझें।",
+              "Your offer said ₹20,000. Your bank shows ₹18,000. Was it all tax? Learn to follow the money, then practise the skills that fit how you earn.",
+              "तय रकम ₹20,000 थी। बैंक में ₹18,000 आए। क्या सारा पैसा टैक्स में कटा? हिसाब की पड़ताल करें, फिर अपनी कमाई से जुड़े कौशल सीखें।",
             )}
           </motion.p>
         </div>
@@ -108,7 +108,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
           <div className="slip">
             <div className="row sliphead">
               <Wallet size={19} />
-              {t("Sample stipend", "स्टाइपेंड का उदाहरण")}
+              {t("Try this example", "यह उदाहरण आज़माएँ")}
               {live && (
                 <button className="speak" disabled={disabled} onClick={narrate}>
                   {voice === "playing" ? (
@@ -146,6 +146,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
                 <b>{money(2000 - tds)}</b>
               </span>
             </div>
+            <div className="slip-caption">{t("Drag the verified deduction to see the unexplained amount change.", "सत्यापित कटौती बदलें और देखें कितना अंतर बचता है।")}</div>
             <label htmlFor="deduction" className="row">
               {t("TDS (tax deducted at source)", "TDS (स्रोत पर कटा कर)")}
               <b>{money(tds)}</b>
@@ -164,6 +165,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
                 setTds(+e.target.value);
               }}
             />
+            {tds !== 1500 && <button type="button" className="link slip-practice" disabled={disabled} onClick={() => { stop(); begin(tds); }}>{t("Practice with these figures", "इन रकमों से अभ्यास करें")} <ArrowRight size={14}/></button>}
           </div>
         </motion.div>
         <motion.div className="actions" {...enter(0.22)}>
@@ -172,14 +174,10 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
             disabled={disabled}
             onClick={() => {
               stop();
-              if (tds === 1500)
-                document.getElementById("case").scrollIntoView();
-              else begin(tds);
+              navigate("/case");
             }}
           >
-            {tds === 1500
-              ? t("Solve the ₹500 mystery", "₹500 की पहेली सुलझाएँ")
-              : t("Explore this payslip", "हिसाब देखें")}
+            {t("Solve the ₹500 mystery", "₹500 की पहेली सुलझाएँ")}
             <ArrowRight />
           </button>
           <button
@@ -198,23 +196,13 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
             {t("Watch demo", "डेमो देखें")}
           </button>
         </motion.div>
+        <motion.div className="hero-meta" {...enter(0.3)}>
+          <span><CircleCheck aria-hidden="true"/>{t("No login needed", "लॉगिन नहीं चाहिए")}</span>
+          <span><BookOpen aria-hidden="true"/>{t("Six learning paths", "छह सीखने के रास्ते")}</span>
+          <span>{t("English + हिन्दी", "हिन्दी + English")}</span>
+          <a href={browserHref("/paths", location.protocol)} onClick={event=>{if(event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey){event.preventDefault();navigate("/paths");}}}>{t("Choose your path", "अपना रास्ता चुनें")} <ArrowRight size={14}/></a>
+        </motion.div>
       </div>
-      <motion.div className="bubble pupil" {...enter(0.4)}>
-        {t("Where did ₹2,000 go?", "₹2,000 कहाँ गए?")}
-      </motion.div>
-      <motion.div className="bubble guide" {...enter(0.55)}>
-        {tds === 2000
-          ? t("TDS explains the full gap.", "पूरा अंतर TDS है।")
-          : tds === 0
-            ? t("Check the payment statement.", "भुगतान का विवरण देखें।")
-            : t(
-                money(tds) +
-                  " was withheld. Check the other " +
-                  money(2000 - tds) +
-                  ".",
-                money(tds) + " का TDS कटा। बाकी " + money(2000 - tds) + " जाँचें।",
-              )}
-      </motion.div>
       <dialog
         ref={dialog}
         aria-label="Taxshila demo"
@@ -223,7 +211,7 @@ export function Landing({ t, begin, disabled, live, speak, player }) {
         <button onClick={() => dialog.current.close()}>
           {t("Close", "बंद करें")} ×
         </button>
-        <video src="/mystery.mp4" controls playsInline preload="none" />
+        <video src="/launch.mp4" controls playsInline preload="none" />
       </dialog>
     </div>
   );

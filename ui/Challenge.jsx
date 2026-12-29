@@ -1,7 +1,7 @@
 import { spokenAmount } from "./spoken.js";
 import React, { useState } from "react";
 import { Target, Shuffle, Mic, Square } from "lucide-react";
-import { compute, presets } from "../math.js";
+import { compute, presets, matchesMoney } from "../math.js";
 import { pathPreset } from "./paths.js";
 import { fmt } from "./lesson.js";
 
@@ -49,7 +49,7 @@ export function Challenge({ kind, t, live, mic, recording, blocked, pathId }) {
     : gst
       ? fmt(bill) + " ÷ 1.18"
       : fmt(salary) + " − ₹8,00,000";
-  const right = Number(answer) === expected;
+  const right = matchesMoney(answer, expected);
   return (
     <section className="challenge">
       <div>

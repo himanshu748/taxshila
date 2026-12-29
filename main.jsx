@@ -1,3 +1,4 @@
+import "./ui/csp-config.js";
 import { Paths } from "./ui/Paths.jsx";
 import { getPath, pathPreset, nextPathLesson } from "./ui/paths.js";
 import { Detective } from "./ui/Detective.jsx";
@@ -35,6 +36,12 @@ import {
 import { compute, presets, examples } from "./math.js";
 import "./style.css";
 import "./cover.css";
+import "./launch.css";
+import { SarvamEvidence } from "./ui/SarvamEvidence.jsx";
+import { Studio } from "./ui/Studio.jsx";
+import { parseRoute, practicePath, browserHref } from "./ui/routes.js";
+import { programForExercise, componentNames } from "./ui/openui.js";
+import "./multipage.css";
 import { lesson, fmt } from "./ui/lesson.js";
 import {
   Languages,
@@ -284,6 +291,7 @@ function Worksheet({ kind }) {
             <button
               key={i}
               disabled={busy}
+              aria-pressed={answer === i}
               className={
                 answer === i ? (i === data.correct ? "right" : "wrong") : ""
               }
@@ -354,11 +362,20 @@ async function request(path, body) {
   }
   return res.json();
 }
+function RouteLink({ to, navigate, children, ...props }) {
+  return <a {...props} href={browserHref(to, location.protocol)} onClick={event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(to);
+  }}>{children}</a>;
+}
 function App() {
+  const [route, setRoute] = useState(() => parseRoute(location));
+  const validSaved = (saved, current) => programForExercise(saved) && saved.kind === kinds[current.index] ? saved : null;
   const [hi, setHi] = useState(false),
-    [x, set] = useState(presets[0]),
+    [x, set] = useState(() => validSaved(history.state?.taxshilaExercise, route) ?? pathPreset(route.role, route.index, presets)),
     [answer, pick] = useState(null),
-    [text, write] = useState(examples[0]),
+    [text, write] = useState(examples[route.index]),
     [msg, say] = useState(""),
     [live, online] = useState(false),
     [busy, wait] = useState(false),
@@ -374,17 +391,20 @@ function App() {
     }
   });
   const [preferred, prefer] = useState(null);
-  const [selectedPath, selectPath] = useState(null);
-  const [activePath, setActivePath] = useState(null);
+  const [selectedPath, selectPath] = useState(route.role);
+  const [activePath, setActivePath] = useState(route.role);
+  const [origin, setOrigin] = useState(history.state?.taxshilaOrigin === "sarvam" ? "sarvam" : "template");
   const profile = getPath(activePath);
   const [dictating, dictate] = useState(false);
   const [asking, ask] = useState(false);
   function done() {
-    const updated = completed.map((v, i) => i === index || v);
-    complete(updated);
-    try {
-      localStorage.setItem("taxshila-progress", JSON.stringify(updated));
-    } catch {}
+    complete((previous) => {
+      const updated = previous.map((v, i) => i === index || v);
+      try {
+        localStorage.setItem("taxshila-progress", JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
   }
   const recorder = useRef(),
     player = useRef();
@@ -412,11 +432,61 @@ function App() {
     return () => window.removeEventListener("check-service", refresh);
   }, []);
   function update(v) {
+    if (!programForExercise(v)) return;
     set(v);
     pick(null);
     say("");
     player.current?.pause();
+    if (parseRoute(location).page === "/practice") {
+      history.replaceState({ ...history.state, taxshilaExercise: v, taxshilaOrigin: origin }, "");
+    }
   }
+  function setView(next, saved, source = "template", shouldFocus = true) {
+    setRoute(next);
+    player.current?.pause();
+    ask(false);
+    say("");
+    if (next.page === "/practice") {
+      const values = validSaved(saved, next) ?? pathPreset(next.role, next.index, presets);
+      setActivePath(next.role);
+      if (next.role) selectPath(next.role);
+      set(values);
+      pick(null);
+      write(samplePrompt(next.index, next.role));
+      setOrigin(source === "sarvam" ? "sarvam" : "template");
+    }
+    if (shouldFocus) requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.getElementById("view-content")?.focus({ preventScroll: true });
+    });
+  }
+  function go(target, { values = null, source = "template", replace = false } = {}) {
+    // Keep the active recorder attached until the user stops it.
+    if (recording) return;
+    const href = browserHref(target, location.protocol);
+    const state = values ? { taxshilaExercise: values, taxshilaOrigin: source } : {};
+    history[replace ? "replaceState" : "pushState"](state, "", href);
+    setView(parseRoute(location), values, source);
+  }
+  useEffect(() => {
+    function restore() {
+      const next = parseRoute(location);
+      setView(next, history.state?.taxshilaExercise, history.state?.taxshilaOrigin);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [hi]);
+  useEffect(() => {
+    if (location.protocol !== "file:" && location.hash && route.page !== "/") {
+      const target = route.page === "/practice" ? practicePath(route.role,route.index) : route.page;
+      history.replaceState(history.state, "", target);
+    }
+    if (route.page === "/practice") write(samplePrompt(route.index,route.role));
+  }, []);
+  useEffect(() => {
+    const titles = {"/":"Learn tax by doing","/case":"Stipend detective","/paths":"Choose your learning path","/practice":"Practice lab","/studio":"OpenUI studio","/technology":"Sarvam and evidence"};
+    document.title = titles[route.page] + " · Taxshila";
+  }, [route.page]);
   function samplePrompt(i, id, language = hi) {
     if (!id) return (language ? hindi : examples)[i];
     const v = pathPreset(id, i, presets);
@@ -432,36 +502,26 @@ function App() {
     ];
     return (language ? translated : english)[i];
   }
-  function choose(i, id = activePath) {
-    ask(false);
-    update(pathPreset(id, i, presets));
-    write(samplePrompt(i, id));
+  function choose(i, id = activePath, replace = false) {
+    go(practicePath(id,i), { values: pathPreset(id,i,presets), replace });
   }
   function startPath(id) {
     const path = getPath(id);
     if (!path) return;
-    setActivePath(id);
+    selectPath(id);
     choose(path.order[0], id);
-    requestAnimationFrame(() =>
-      document.getElementById("lessons").scrollIntoView(),
-    );
   }
   function openGeneralPractice() {
-    setActivePath(null);
     selectPath(null);
     choose(0, null);
-    requestAnimationFrame(() =>
-      document.getElementById("lessons").scrollIntoView(),
-    );
   }
   async function parse() {
     wait(true);
     try {
-      update(await request("list", { text }));
-      ask(false);
-      say(
-        t("Verify the extracted figures before practising.", "पहले रकम जाँच लें।"),
-      );
+      const values = await request("list", { text });
+      if (!programForExercise(values)) throw Error("Invalid exercise");
+      go(practicePath(selectedPath ?? activePath, kinds.indexOf(values.kind)), { values, source: "sarvam" });
+      say(t("Verify the extracted figures before practising.", "पहले रकम जाँच लें।"));
     } catch {
       say(
         t(
@@ -568,12 +628,7 @@ function App() {
     document.addEventListener("play", pauseOtherAudio, true);
     return () => document.removeEventListener("play", pauseOtherAudio, true);
   }, []);
-  const response =
-    "root = " +
-    ["TdsLedger", "GstSplit", "TaxBands"][index] +
-    "(" +
-    [x.a, x.b, x.c, x.d].join(",") +
-    ")";
+  const response = programForExercise(x);
   const blocked = busy || recording;
   const headings = t(
     [
@@ -585,23 +640,18 @@ function App() {
   );
   return (
     <>
-      <header id="top">
+      <header id="top" className="site-header">
         <div className="wrap row">
-          <div className="brand">
-            <a href="#top">
-              <Seal />
-              Taxshila
-            </a>
-          </div>
-          <a className="navlink" href="#paths">
-            {t("Your path", "आपका रास्ता")}
-          </a>
-          <a className="navlink" href="#lessons">
-            {t("Lessons", "पाठ")}
-          </a>
-          <a className="navlink" href="#case">
-            {t("Stipend detective", "स्टाइपेंड की पड़ताल")}
-          </a>
+          <div className="brand"><RouteLink to="/" navigate={go}><Seal />Taxshila</RouteLink></div>
+          <nav className="site-nav" aria-label={t("Main navigation", "मुख्य नेविगेशन")}>
+            {[
+              ["/case",t("Case","केस")],
+              ["/paths",t("Courses","रास्ते")],
+              [practicePath(activePath,index),t("Practice","अभ्यास")],
+              ["/studio",t("AI Studio","AI स्टूडियो")],
+              ["/technology",t("Technology","तकनीक")],
+            ].map(([to,label])=><RouteLink key={to.split("?")[0]} to={to} navigate={go} className="site-tab" aria-current={route.page===to.split("?")[0]?"page":undefined}>{label}</RouteLink>)}
+          </nav>
           <button
             className="language"
             disabled={blocked}
@@ -623,33 +673,35 @@ function App() {
             <Languages />
             {t("हिन्दी", "English")}
           </button>
-          <a className="pill" href="#paths">
-            {t("Get started", "शुरू करें")} <ArrowUpRight />
-          </a>
+          {route.page === "/" && <RouteLink className="pill" to="/case" navigate={go}>{t("Get started", "शुरू करें")} <ArrowUpRight /></RouteLink>}
         </div>
       </header>
+      <div id="view-content" tabIndex={-1} className={"view-content view-"+(route.page.slice(1)||"home")}>
+      {route.page === "/" && <>
       <Landing
         live={live}
         speak={(c) => playSummary({ ...presets[0], c })}
         player={player}
         t={t}
         disabled={blocked}
+        navigate={go}
         begin={(c) => {
-          setActivePath(null);
           selectPath(null);
-          choose(0, null);
-          update({ ...presets[0], c });
-          document.getElementById("lessons").scrollIntoView();
+          go(practicePath(null,0), { values: { ...presets[0], c } });
         }}
       />
-      <Paths
-        t={t}
-        selected={selectedPath}
-        choose={selectPath}
-        start={startPath}
-        disabled={blocked}
-      />
-      <div className="wrap" id="case">
+      <section className="home-next wrap" aria-label={t("Choose how to learn", "कैसे सीखें चुनें")}>
+        <h2>{t("Start anywhere. Learn at your pace.", "कहीं से शुरू करें। अपनी गति से सीखें।")}</h2>
+        <div className="home-route-grid">
+          {[
+            ["/case","01",t("Solve a mystery","पहेली सुलझाएँ"),t("Three records. One missing amount.","तीन रिकॉर्ड। एक बाकी रकम।")],
+            ["/paths","02",t("Find your learning path","अपना रास्ता चुनें"),t("Six kinds of income, distinct examples.","छह तरह की कमाई, अलग उदाहरण।")],
+            [practicePath(activePath,index),"03",t("Practise the numbers","रकम से अभ्यास करें"),t("Interactive TDS, GST and tax bands.","इंटरैक्टिव TDS, GST और टैक्स स्लैब।")],
+            ["/studio","04",t("Build an OpenUI case","OpenUI केस बनाएँ"),t("A typed program becomes a real worksheet.","टाइप किया प्रोग्राम असली अभ्यास बनता है।")],
+          ].map(([to,n,title,copy])=><RouteLink key={n} to={to} navigate={go}><small>{n}</small><strong>{title}</strong><span>{copy}</span><ArrowRight aria-hidden="true"/></RouteLink>)}
+        </div>
+      </section></>}
+      {route.page === "/case" && <div className="wrap" id="case" tabIndex={-1}>
         <Detective
           t={t}
           onContinue={() =>
@@ -657,16 +709,24 @@ function App() {
               ? startPath(activePath || selectedPath)
               : openGeneralPractice()
           }
+          onChoosePath={() => go("/paths")}
           disabled={blocked}
         />
-      </div>
-      <main className="wrap" id="lessons">
+      </div>}
+      {route.page === "/paths" && <Paths
+        t={t}
+        selected={selectedPath}
+        choose={selectPath}
+        start={startPath}
+        disabled={blocked}
+      />}
+      {route.page === "/practice" && <main className="wrap" id="lessons">
         {profile && (
           <div className="path-current">
             <span>
               {t("Learning path", "सीखने का रास्ता")} · {t(...profile.label)}
             </span>
-            <a href="#paths">{t("Change path", "रास्ता बदलें")}</a>
+            <RouteLink to="/paths" navigate={go}>{t("Change path", "रास्ता बदलें")}</RouteLink>
             <button
               className="link"
               disabled={blocked}
@@ -676,6 +736,7 @@ function App() {
             </button>
           </div>
         )}
+        {completed.every(Boolean) && <div className="completion-banner" role="status"><CircleCheck aria-hidden="true"/><div><strong>{t("Three core skills unlocked!", "तीन मुख्य कौशल पूरे हुए!")}</strong><span>{t("Revisit a worksheet or try another learning path; your learning progress is saved on this device.", "अभ्यास या नया रास्ता चुनें। आपकी प्रगति इसी डिवाइस में सुरक्षित है।")}</span></div><RouteLink to="/paths" navigate={go}>{t("Choose a new path", "नया रास्ता चुनें")} <ArrowRight aria-hidden="true"/></RouteLink></div>}
         <div className="row lessonhead">
           <h2>{t("Practice lab", "अभ्यास")}</h2>
           <div className="progress">
@@ -746,6 +807,13 @@ function App() {
             )}
           </div>
         </div>
+        <details className="openui-inspect">
+          <summary><span><AudioLines aria-hidden="true"/>{t("Rendered by OpenUI", "OpenUI से रेंडर")} · {componentNames[x.kind]}</span><strong>{origin === "sarvam" ? t("Sarvam 105B input", "Sarvam 105B इनपुट") : t("Deterministic practice", "तय अभ्यास")}</strong></summary>
+          <p>{t("This exact schema-validated program selects and parameterizes the interactive worksheet below. Edits update the program; arithmetic stays local.", "यही स्कीमा से जाँचा प्रोग्राम नीचे का अभ्यास चुनता और रकम देता है। बदलाव प्रोग्राम में आते हैं; गणना स्थानीय रहती है।")}</p>
+          <pre><code data-testid="openui-program">{response}</code></pre>
+          <RouteLink to="/studio" navigate={go}>{t("Open the AI Studio", "AI स्टूडियो खोलें")} <ArrowRight aria-hidden="true"/></RouteLink>
+        </details>
+        {!live && <div className="practice-mode-note">{t("Practice mode: no model requests are being made. The interactive OpenUI worksheet works offline.", "अभ्यास मोड: मॉडल को अनुरोध नहीं भेजे जा रहे। इंटरैक्टिव OpenUI अभ्यास ऑफलाइन चलता है।")}</div>}
         {live && (
           <section className="voice" id="voice">
             <div className="row">
@@ -833,11 +901,8 @@ function App() {
             live,
             listen: () => playSummary(x),
             done,
-            reset: () => choose(index),
-            next: () => {
-              choose(nextPathLesson(activePath, index));
-              document.getElementById("lessons").scrollIntoView();
-            },
+            reset: () => choose(index, activePath, true),
+            next: () => choose(nextPathLesson(activePath, index)),
           }}
         >
           <Renderer library={library} response={response} isStreaming={false} />
@@ -852,7 +917,10 @@ function App() {
           recording={recording && dictating}
           blocked={blocked}
         />
-      </main>
+      </main>}
+      {route.page === "/studio" && <Studio t={t} profile={selectedPath ?? activePath} live={live} blocked={blocked} recording={recording} text={text} setText={write} exampleText={samplePrompt} mic={mic} parse={parse} openTemplate={choose} status={msg}/>}
+      {route.page === "/technology" && <SarvamEvidence t={t} live={live} />}
+      </div>
       <footer className="wrap row">
         <span>
           {t(

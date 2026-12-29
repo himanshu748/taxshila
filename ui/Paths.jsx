@@ -124,7 +124,7 @@ export function Paths({ t, selected, choose, start, disabled }) {
     >
       <div className="path-intro">
         <small>
-          {t("YOUR LEARNING PATH · INDIA", "आपका सीखने का रास्ता · भारत")}
+          {t("02 / CHOOSE · YOUR LEARNING PATH", "02 / चुनें · आपका सीखने का रास्ता")}
         </small>
         <h2 id="path-heading">
           {t("How do you earn?", "आपकी कमाई कैसे होती है?")}

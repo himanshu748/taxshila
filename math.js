@@ -22,3 +22,12 @@ export function compute({ kind, a, b, c, d }) {
   const result = bands[1] * 0.05 + bands[2] * 0.1;
   return { result, bands, delta: result - Math.min(60000, result) };
 }
+
+// The learner enters a currency amount in whole rupees or paise. Avoid
+// rejecting correct decimal answers because of floating-point subtraction.
+export function matchesMoney(answer, expected) {
+  if (typeof answer !== "string" || !answer.trim()) return false;
+  const number = Number(answer);
+  if (!Number.isFinite(number) || !Number.isFinite(expected)) return false;
+  return Math.round(number * 100) === Math.round(expected * 100);
+}

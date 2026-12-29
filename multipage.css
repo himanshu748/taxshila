@@ -1,0 +1,92 @@
+/* Each view is independently addressable; navigation uses browser history. */
+body { min-height: 100vh; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+.view-content { flex: 1; min-width: 0; }
+.view-content:focus { outline: none; }
+.site-header .wrap { width: min(94%,1220px); gap: 18px; min-height: 82px; height: auto; }
+.site-header .brand { margin-right: auto; flex-shrink: 0; }
+.site-nav { display: flex; gap: 5px; margin: 0; flex-wrap: nowrap; align-items: center; }
+.site-nav .site-tab { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 9px 11px; border-radius: 10px; white-space: nowrap; color: #21473b; font-weight: 650; font-size: 14px; }
+.site-tab[aria-current="page"] { background: #dce8dc; color: #123e35; box-shadow: inset 0 -2px #275d43; }
+.site-tab:hover { background: #eee7d5; text-decoration: none; }
+.site-header .language { min-height: 44px; flex-shrink: 0; }
+.site-header .pill { white-space: nowrap; min-height: 44px; }
+.view-case #case { padding: 28px 0 56px; }
+.view-case .detective { margin-top: 10px; }
+.view-paths #paths { padding-top: 42px; padding-bottom: 48px; border-bottom: 0; }
+.view-practice #lessons { padding-top: 34px; }
+.view-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; letter-spacing: .07em; color: #a34b24; }
+.view-intro { color: #385648; max-width: 820px; font-size: 18px; }
+.home-next { padding: 38px 0 48px; }
+.home-next h2 { font: 500 clamp(25px,3vw,38px)/1.12 Fraunces, Georgia, serif; letter-spacing: -.05em; display: block; }
+.home-route-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-top: 20px; }
+.home-route-grid a { display: grid; align-content: start; gap: 9px; border: 1px solid #d9cdb8; background: #fffefa; padding: 19px; border-radius: 15px; min-width: 0; }
+.home-route-grid a small { color: #9d4324; font-size: 12px; font-weight: 750; }
+.home-route-grid a strong { color: #123e35; font-size: 17px; }
+.home-route-grid a span { color: #4d635a; font-size: 13px; line-height: 1.4; }
+.home-route-grid a svg { color: #a34b24; margin-top: 4px; }
+.home-route-grid a:hover { background: #eef2e8; border-color: #9bb59d; }
+.openui-inspect { background: #fffdf6; border: 1px solid #cbd5c6; border-top: 0; padding: 9px 4%; }
+.openui-inspect summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 7px 14px; align-items: center; justify-content: space-between; min-height: 44px; color: #31584a; }
+.openui-inspect summary > span { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.openui-inspect summary > span:after { content: "+"; margin-left: 4px; color: #9d4324; font-size: 20px; line-height: 1; }
+.openui-inspect[open] summary > span:after { content: "−"; }
+.openui-inspect summary strong { font-size: 12px; font-weight: 650; }
+.openui-inspect p { font-size: 14px; color: #4a6459; line-height: 1.5; }
+.openui-inspect pre, .studio-contract pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; padding: 15px; border: 1px solid #b7c8b5; color: #173d2e; background: #eef3e9; border-radius: 10px; }
+.openui-inspect a { display: inline-flex; align-items: center; gap: 8px; text-decoration: underline; min-height: 44px; font-weight: 700; font-size: 14px; }
+.practice-mode-note { background: #e6eee3; padding: 12px 4% 3px; color: #4c635a; font-size: 13px; }
+.studio-page { padding: 44px 0 52px; }
+.studio-page h1 { font: 500 clamp(38px,5.3vw,66px)/1.09 Fraunces, Georgia, serif; margin: 12px 0; letter-spacing: -.045em; }
+.studio-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid #b8c8b5; background: #e5eee1; padding: 15px 18px; border-radius: 11px; margin: 25px 0 18px; }
+.studio-status span { font-size: 14px; color: #4a6459; }
+.studio-workbench { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 18px; }
+.studio-workbench article, .studio-live { padding: clamp(18px,3vw,33px); border: 1px solid #d4cbb9; background: #fffefa; border-radius: 18px; min-width: 0; }
+.studio-recipes { display: grid; gap: 9px; margin: 18px 0; }
+.studio-recipes button { justify-content: flex-start; min-height: 65px; padding: 12px 14px; text-align: left; border-radius: 12px; }
+.studio-recipes button[aria-pressed="true"] { background: #e1eddd; border: 2px solid #48775a; padding: 11px 13px; }
+.studio-recipes button span { display: grid; gap: 4px; flex: 1; }
+.studio-recipes button small { font-size: 12px; font-weight: 450; color: #536c5f; }
+.studio-question { background: #faf2df; border-radius: 11px; margin: 15px 0 18px; padding: 14px 16px; }
+.studio-question small { font-weight: 700; font-size: 12px; color: #9c401e; }
+.studio-question p { margin: 7px 0 0; font-size: 15px; }
+.studio-contract h2 { font: 500 clamp(24px,2.8vw,36px)/1.12 Fraunces, Georgia, serif; margin: 16px 0; }
+.studio-contract dl { display: grid; gap: 12px; font-size: 14px; margin: 20px 0 0; }
+.studio-contract dl div { display: flex; flex-wrap: wrap; gap: 5px 15px; justify-content: space-between; border-bottom: 1px dashed #d3d7cc; padding-bottom: 12px; }
+.studio-contract dd { margin: 0; font-weight: 650; }
+.studio-contract p, .studio-live p { font-size: 15px; line-height: 1.55; color: #426052; }
+.studio-live { margin-top: 20px; }
+.studio-live h2 { margin-top: 12px; }
+.studio-live textarea { display: block; width: 100%; min-height: 120px; border: 1px solid #9eaf9d; border-radius: 12px; padding: 12px; }
+.studio-controls { margin-top: 13px; display: flex; flex-wrap: wrap; gap: 10px; }
+.technology-page { padding: 40px 0 44px; }
+.technology-intro { margin: 0 0 14px; }
+.technology-page .model-evidence { margin: 0; }
+.real-audio { padding: 19px 0; border-top: 1px solid #719185; }
+.real-audio h3 { margin: 0 0 9px; font-size: 19px; }
+.real-audio p { font-size: 14px; color: #d9e5d9; margin: 0; }
+.real-audio-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; margin-top: 16px; }
+.real-audio-grid > div { display: grid; gap: 12px; background: #214d40; border: 1px solid #4b6a59; border-radius: 12px; padding: 15px; min-width: 0; }
+.real-audio-grid audio { width: 100%; min-width: 0; }
+footer.wrap { margin-top: auto; }
+@media(max-width:1000px) {
+ .site-header .wrap { flex-wrap: wrap; min-height: 72px; padding: 10px 0; gap: 7px 12px; }
+ .site-header .site-nav { flex-basis: 100%; order: 4; justify-content: space-between; border-top: 1px solid #d8cbb4; padding-top: 6px; }
+ .site-header .site-tab { flex: 1; font-size: 13px; padding: 7px 5px; }
+}
+@media(max-width:800px){
+ .home-route-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+ .studio-workbench, .real-audio-grid { grid-template-columns: minmax(0,1fr); }
+ .view-case #case,.view-paths #paths,.view-practice #lessons,.studio-page,.technology-page { padding-top: 24px; padding-bottom: 34px; }
+ .view-intro { font-size: 16px; }
+ .studio-status { gap: 7px; }
+ .studio-status span { flex-basis: 100%; }
+ .site-nav .site-tab:last-child { font-size: 12px; }
+}
+@media(max-width:350px){
+ .site-header .site-tab { font-size: 11px; padding: 7px 2px; }
+ .site-nav .site-tab:last-child { font-size: 11px; }
+ .home-route-grid { grid-template-columns: minmax(0,1fr); }
+ .view-content .lessonhead .progress { gap: 3px; }
+}
+html[lang="hi"] :is(.studio-page h1,.studio-contract h2) { font-family: Fraunces,"Taxshila Devanagari","Noto Sans Devanagari",sans-serif; letter-spacing: 0; }

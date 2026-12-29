@@ -1,5 +1,6 @@
 import { addLanguageRoutes } from "./languages.js";
 import express from "express";
+import { resolve } from "node:path";
 import multer from "multer";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -31,7 +32,14 @@ export function createApp({
     });
     next();
   });
-  if (!hosted) app.use(express.static("dist"));
+  if (!hosted) {
+    app.use(express.static("dist"));
+    // Genuine direct-link SPA views, never intercept API requests.
+    app.get(["/case", "/paths", "/practice", "/studio", "/technology"], (req,res) => {
+      if (req.path.endsWith("/")) return res.redirect(308, req.path.replace(/\/+$/,"") + (req.originalUrl.includes("?") ? "?" + req.originalUrl.split("?").slice(1).join("?") : ""));
+      res.sendFile(resolve("dist/index.html"));
+    });
+  }
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (req.get("sec-fetch-site") === "cross-site")

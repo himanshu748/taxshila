@@ -96,7 +96,7 @@ function Evidence({ record, step, solved, t }) {
   );
 }
 
-export function Detective({ t, onContinue, disabled }) {
+export function Detective({ t, onContinue, onChoosePath, disabled }) {
   const [step, go] = useState(0);
   const [selection, choose] = useState(null);
   const intro = useId();
@@ -121,13 +121,13 @@ export function Detective({ t, onContinue, disabled }) {
         <div>
           <div className="det-eyebrow">
             <FileSearch aria-hidden="true" />
-            {t("Case 01 · Stipend detective", "केस 01 · स्टाइपेंड की पड़ताल")}
+            {t("01 / Investigate · Stipend detective", "01 / पड़ताल · स्टाइपेंड की पड़ताल")}
           </div>
           <h2 id={intro}>{t("Was it all tax?", "क्या पूरा पैसा टैक्स में कटा?")}</h2>
           <p>
             {t(
-              "Your offer says ₹20,000. Your bank shows ₹18,000. Follow the records to find the difference.",
-              "तय स्टाइपेंड ₹20,000 था। बैंक में ₹18,000 आए। रिकॉर्ड देखकर अंतर की वजह खोजें।",
+              "Your offer says ₹20,000. Your bank shows ₹18,000. Follow three fictional records. Each correct answer reveals the next clue.",
+              "तय स्टाइपेंड ₹20,000 था। बैंक में ₹18,000 आए। तीन काल्पनिक रिकॉर्ड जाँचें। सही जवाब से अगला सुराग खुलेगा।",
             )}
           </p>
         </div>
@@ -196,6 +196,7 @@ export function Detective({ t, onContinue, disabled }) {
               {t("Continue to practice", "अभ्यास जारी रखें")}{" "}
               <ArrowRight aria-hidden="true" />
             </button>
+            <button className="det-alt" type="button" disabled={disabled} onClick={onChoosePath}>{t("Choose your learning path", "अपना सीखने का रास्ता चुनें")} <ArrowRight aria-hidden="true"/></button>
             <button className="det-reset" type="button" onClick={() => show(0)}>
               <RotateCcw />
               {t("Solve again", "फिर से हल करें")}
