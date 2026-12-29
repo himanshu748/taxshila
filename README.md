@@ -64,6 +64,8 @@ The illustration is an AI-generated interpretation of Takshashila. This independ
 
 ## Hosted demo
 
-Deploy the Vite build and api/[action].js together. Connect a private Vercel Blob store and set SARVAM_API_KEY as a sensitive production variable using a free-credit account with billing disabled. Redeploy after changing settings. Without both variables, the demo stays in practice mode.
+The public judging demo is deployed in practice-only mode (`VITE_PRACTICE_ONLY=1`), serving the tested frontend and recorded Sarvam evidence without a server function or model API calls. OpenUI worksheets, calculations, all six learning paths, the launch film, and both original Sarvam case recordings remain available. The optional live provider implementation is included in this public source and validated locally with a simulated provider; the original checkpoint documents a prior real 105B run.
+
+For an independently configured optional live-mode host, deploy the Vite build and api/[action].js together. Connect a private Vercel Blob store and set SARVAM_API_KEY as a sensitive production variable using a free-credit account with billing disabled. Redeploy after changing settings. Without both variables, the demo stays in practice mode.
 
 The production function reserves one of 24 slots before every Sarvam request. Each slot is a create-only marker in the same store across instances and redeploys. Keep the markers intact. Failed attempts count and storage errors block calls. The markers contain no learner data. This limits request count, not monetary cost. Local runs and the manual GitHub workflow are outside this allowance. A separate per-instance limiter allows six API requests per client per minute and two concurrent provider calls. Practice and quizzes work without credits.
